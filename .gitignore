@@ -1,0 +1,42 @@
+# ============================================================
+# iQOO Neo5S（PD2154）临时 root / KernelSU 移植项目
+# 只追踪「可重建的源码 + 脚本 + 文档 + 关键日志」
+# 大二进制、第三方仓库、抓取缓存一律忽略
+# ============================================================
+
+# --- 第三方仓库（clone 自上游，可用 scripts/ 里记录的命令重建）---
+refs/
+
+# --- 官方工具 / 安装包 / 压缩包 ---
+vivo-downgrade/
+*.exe
+*.apk
+*.zip
+*.7z
+*.tar.gz
+*.tgz
+
+# --- 内核镜像 / 固件 / 分区转储 ---
+ghostlock/ota/
+*.img
+*.bin
+*.elf
+
+# --- 内核模块构建产物（构建方法见 docs/04）---
+*.ko
+ksu-build/neo5pack/
+ksu-build/KSuRoot_X/
+
+# --- 扫描 / 抓取中间产物（可重新生成）---
+ghostlock/ips*.txt
+ghostlock/syms_all.txt
+ghostlock/vivo_*.bin
+ghostlock/*_tmp.bin
+
+# --- 酷安导出缓存 ---
+coolapk-out/
+
+# --- 编辑器 / 系统 ---
+Thumbs.db
+desktop.ini
+.DS_Store

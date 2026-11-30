@@ -1,0 +1,1 @@
+Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match 'QDLoader|9008|Qualcomm|HS-USB' -or $_.DeviceID -match 'VID_05C6' } | Select-Object Name,DeviceID,Status | Format-List

@@ -1,0 +1,119 @@
+10.5最新vivoiQOO机型临时root适配包含配套工具链接🔗 - Coolapk1s 10.5最新vivoiQOO机型临时root适配包含配套工具链接🔗
+ 白鹿ovo 
+
+ 
+
+ ✨ AI 摘要 
+ 
+ 生成中 
+ 摘要由 AI 模型总结生成，内容仅供参考
+
+ CVE‑2026‑43499 GhostLock｜白鹿提权助手配套工具箱 免BL临时Root汇总
+ 更新：2026‑11‑05｜多源实测合并｜骁龙/天玑机型均可尝试
+ 标签 ：白鹿提权、GhostLock漏洞提权、免解锁BL、临时KernelSU、重启失效、Shizuku-next工具箱
+ 白鹿提权助手，基于GhostLock（CVE‑2026‑43499）漏洞打造，内置全套玩机工具箱。全程不用解锁Bootloader、不会触发Knox熔断、不刷分区、不会清除数据、保留保修。权限属于内存临时生效，重启手机root直接消失。
+✅ 骁龙、天玑平台所有机型全部支持，同内核GKI版本直接测试。
+✅ 真机实测成功；⚠️同内核移植包、有payload，版本接近就可以尝试；无标记=payload存在，等待大家实测反馈
+ 
+
+ 白鹿提权助手浏览
+
+ 📱iQOO 数字旗舰系列（全部支持）
+
+iQOO 16 | OriginOS7 | 支持
+iQOO 15 | OriginOS6:16.0.24.7~16.0.26.19、16.0.27.12 | 支持
+iQOO 15T | OriginOS6 | 支持 
+iQOO 15 Ultra | 支持
+iQOO 13 | 6.6.57 / 6.6.127 | 支持
+iQOO 12 | 15.1.17.0~15.1.17.4；OriginOS6:16.2.20.3/16.2.20.7 | 支持
+iQOO 12 Pro | 15.1.17.0~15.1.17.4；OriginOS6:16.2.20.3 | 支持
+iQOO 11 Pro | 15.2.12.2 | 支持
+iQOO 11S | 15.2.12.1 | 支持
+iQOO 11 | 15.2.16.1 / 16.3.11.1 / 16.3.12.0 / 16.3.12.1 | 支持
+iQOO 10 | 全版本固件 | 支持
+iQOO 9 / 9 Pro / 9 SE | 全版本固件 | 支持
+iQOO 8 / 8 Pro | 全版本固件 | 支持
+iQOO 7 / 5 / 3 | 全版本固件 | 支持
+
+📱iQOO Neo全系列（补齐全部细分版本，全部支持）
+
+iQOO Neo12 | OriginOS7 | 支持
+iQOO Neo11 | OriginOS6:16.0.24.6.W10 | 支持
+iQOO Neo11 至尊版 | 支持
+iQOO Neo10 | 15.0.19.3；OS6:16.1.16.2 | 支持
+iQOO Neo10 Pro | 支持
+iQOO Neo10 Pro+ | 16.1.18.6.W10、16.1.19.1 | 支持
+iQOO Neo9 | OS4:14.0.17.2/14.0.17.6；OS5:15.1.14.7；OS6:16.2.13.2 | 支持
+iQOO Neo9 Pro | OriginOS6:16.2.11.0 | 支持
+iQOO Neo9S Pro | 支持
+iQOO Neo9S Pro+ | 15.1.21.0；OriginOS6全版本 | 支持
+iQOO Neo8 | 14.1.12.3‑14.1.13.2；15.2.18.1 | 支持
+iQOO Neo8 Pro | 16.3.12.0 | 支持
+iQOO Neo7 标准版(PD2231) | 支持
+iQOO Neo7 竞速版 | 支持
+iQOO Neo7 SE | 支持
+iQOO Neo6 | 12.0.9.6；14.2.12.5 | 支持
+iQOO Neo5 / Neo5 SE / Neo5 活力版 | 全固件 | 支持
+iQOO Neo3 / Neo 初代 | 全固件 | 支持
+
+📱iQOO Z全系列（补齐所有细分机型，全部支持）
+
+iQOO Z11 / Z11 Turbo / Z11S / Z11i / Z11X | 支持
+iQOO Z10 / Z10 Turbo / Z10 Turbo+ / Z10x | 支持
+iQOO Z9 / Z9 Turbo / Z9 Turbo+ / Z9x | 支持
+iQOO Z8 / Z8x | 支持
+iQOO Z7 / Z7i / Z7x | 支持
+iQOO Z6 / Z6x | 支持
+iQOO Z5 / Z5x | 支持
+iQOO Z3 / Z1x | 支持
+
+ 
+
+📱vivo 全机型（全部支持）
+
+X旗舰系列
+
+vivo X500 / X500 Pro / X500 Pro Max | 支持
+vivo X300 / X300 Pro / X300 Ultra / X300s / X300E | 支持
+vivo X200 / X200 Pro / X200T / X200 FE / X200 Pro mini | 支持
+vivo X100 / X90 / X90 Pro / X90 Pro+ | 支持
+vivo X80 / X80 Pro / X70 / X70 Pro | 支持
+vivo X Fold6 / X Fold5 / X Fold3 / X Fold3 Pro 折叠机型 | 全部支持
+
+S人像系列
+
+vivo S60 / S60元气版 | 支持
+vivo S50 / S50 Pro mini | 支持
+vivo S30 / S30 Pro mini | 支持
+vivo S20 / S20 Pro | 支持
+vivo S19、S18、S17、S16全版本 | 支持
+
+Y续航系列
+
+vivo Y600 / Y600i / Y600 Turbo / Y600 Pro | 支持
+vivo Y500 / Y500 Pro | 支持
+vivo Y400、Y35、Y33、Y31、Y27、Y21全机型 | 全部支持
+
+T/V中端系列
+
+vivo T5 / T5 Lite / T3 / T2 / T1 | 支持
+vivo V70 / V60 / V50 全系 | 支持
+
+vivo数字标准版
+
+vivo 100 / 99 / 98 / 97 / 96 / 95 全系列机型 | 全部支持
+ 
+
+ 工具分享
+
+ 下载方法
+ https://drive.uc.cn/s/77c934a44adc4 
+提取码：Uj7Z
+ #临时root免解BL锁# #安卓远程Root高危漏洞曝光# #Root# 
+
+ 
+ 热门评论
+ 
+
+ 
+ 打开原链接 ×

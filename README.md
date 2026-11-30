@@ -1,0 +1,104 @@
+# iQOO Neo5S 临时 Root / KernelSU 移植
+
+> 目标设备：**iQOO Neo5S（V2154A / PD2154）**
+> 系统：`PD2154_A_9.9.2`（OriginOS 14.1 / Android 14）
+> 内核：`5.4.281-qgki-g00caa393cdd5`（vivo GKI，clang 11.0.2 + LTO + CFI）
+> BootLoader：**locked**（`ro.boot.flash.locked=1`、`securebootkeyver=4`、RPMB 有权威锁状态）
+
+本项目是一个**只读攻击面**的研究项目：**不刷写任何分区、不解锁 BL、不改系统镜像**，
+只利用内核漏洞（CVE-2026-43499 GhostLock）在运行时拿到临时 root，
+并在内存中用 `init_module` 加载自编译的 `kernelsu.ko`，让 KernelSU 管理器可以接管。
+
+---
+
+## 1. 当前状态（2026-12-01）
+
+| 里程碑 | 状态 | 证据 |
+|---|---|---|
+| GhostLock 临时 root（uid=0 / CapEff 3fffffffff / Seccomp 0 / SELinux Permissive） | ✅ 多次复现 | `ghostlock/pr_neo5s_success.log` |
+| 内核符号表还原（179058 个符号，含结构偏移反汇编验证） | ✅ | `ghostlock/syms_all.txt`、`ghostlock/ota/neo5s.elf` |
+| 设备 `struct module` 真实布局（0x3c0，非源码 0x380） | ✅ 反汇编坐实 | 见 `docs/04-KernelSU移植.md` |
+| clang11 + LTO + CFI 模块能被设备加载并执行 init | ✅ hello 正对照 | `ghostlock/run_v15b.log` |
+| KernelSU-Next v3.4.2 移植到 5.4 并编译成功 | ✅ | `ksu-build/kernelsu_dev.ko` |
+| **kernelsu.ko 加载后执行 init 成功** | ❌ **卡在 `ksu_syscall_hook_init()`** | `docs/04` 第 6 节 |
+| 免电脑（手机端自助）提权 + 管理器接管 | ⏳ 方案已定，未实施 | `docs/05-下一步.md` |
+
+**一句话结论**：临时 root 已稳定可用；KernelSU 内核模块的 ABI/CFI 硬墙已全部打通
+（hello 模块能加载执行），现在的唯一阻塞点是 KSU 自身的 `ksu_syscall_hook_init()` 在 5.4 上崩。
+
+---
+
+## 2. 硬约束（不可违反）
+
+1. **只能利用漏洞，不能刷写任何镜像**（BL 锁定，写 boot/任何分区即变砖且不可逆）。
+2. 所有动作必须可回滚：临时 root = 重启即还原。
+3. 不依赖电脑的最终形态：手机端自助（Termux + 无线调试 adb，见 `docs/05`）。
+
+---
+
+## 3. 已判死的路线（附依据，勿重复尝试）
+
+| 路线 | 结论 | 依据 |
+|---|---|---|
+| fastboot 解锁（`vivo_bsp unlock_vivo` 等） | ❌ 签名校验拒绝 | 实测 `FAILED (remote: check Signature Fail)`；`fastboot flashing unlock`/`oem unlock*` 全 `unknown command` |
+| 改 devinfo 0x0D/0x0E = 01 01 | ❌ BL 不读 devinfo | 写入成功但 `getvar unlocked` 仍 `no`；权威状态在 RPMB（`androidboot.rpmb_status=1`） |
+| 9008 短接强刷 | ❌ 进不去 + ARB | `adb reboot edl` 无效、`fastboot oem edl` unknown command；用户实测短接后仍进不了 9008 |
+| 官方降级工具降到 ≤2.10.6 | ❌ 适用场景不含 Neo5S | 官方 1.1.1 工具适用列表只有 OS4→OS5 等相邻降级；跨 Android 大版本 + ARB 拒绝 |
+| 售后降级 | ⏳ 唯一现实解 BL 路径（需线下） | 酷安 46635840：售后可降到 2.10.6 之前并解锁 |
+| 社区现成 5.4 KSU 模块 | ❌ 不存在 | `refs/temproot-backup` 汇总 93KB 无 Neo5S；Ghostlock APK 内嵌 ko 是 PD2055/4.19 的 |
+
+---
+
+## 4. 目录结构
+
+```
+IQOO-Neo5S/
+├── docs/                  技术文档（本项目的核心产出）
+│   ├── 01-设备与系统.md
+│   ├── 02-路线演进.md
+│   ├── 03-GhostLock临时root.md
+│   ├── 04-KernelSU移植.md
+│   └── 05-下一步.md
+├── ghostlock/             GhostLock 利用链：pr.c、perfips.c、slide 求解、打靶脚本与日志
+│   ├── build/             编出的 prbin / perfips（产物，git 忽略）
+│   ├── ota/               从官方 OTA 提取的 kernel.bin → neo5s.elf（git 忽略）
+│   └── run_ksu_v*.sh      历次打靶脚本（每次一枪）
+├── ksu-build/             内核模块构建脚本与产物（*.ko 忽略）
+├── ksu-apk/               管理器 APK 与 libksud.so
+├── refs/                  第三方参考仓库（git 忽略，见 scripts/clone_refs.sh）
+├── research/              前期调研：降级/解锁方案、抓取的网页存档
+├── scripts/               抓取与截图辅助脚本
+└── loaders/               Qualcomm firehose（备用）
+```
+
+---
+
+## 5. 快速开始（复现临时 root）
+
+前置：adb 可用、设备已连（`34493389160027Q`）、NDK clang、WSL Ubuntu-24.04 + 5.4 内核树。
+
+```bash
+# 1) 编 pr / perfips
+bash ghostlock/build_all.sh        # 或见 docs/03
+
+# 2) 一次开机只发一枪：reboot → 采 perfip → 解 slide → 打靶
+bash ghostlock/run_stage1.sh
+
+# 3) 成功判据（全部满足才算成功）
+#    [KID>out] uid=0(root) ... CapEff 0000003fffffffff
+#    [SEN] enforce 1→0
+#    [DONE] 全流程结束(没炸)
+```
+
+**一次开机只发一枪**：同一 boot 内第二次打靶必卡死（相 0 punch 后即失效）。
+
+---
+
+## 6. 免责
+
+仅限**自有设备**的安全研究。所有操作均在用户明确授权下进行。
+临时 root 重启即失效；任何刷写分区的尝试都会导致设备不可恢复。
+
+---
+
+*最后更新：2026-12-01*

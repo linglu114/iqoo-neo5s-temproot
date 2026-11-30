@@ -1,0 +1,86 @@
+# AGENTS.md — 项目规范
+
+项目：**iQOO Neo5S（V2154A / PD2154）** 临时 root + KernelSU 移植
+设备：`PD2154_A_9.9.2` / Android 14 / 内核 `5.4.281-qgki-g00caa393cdd5` / **BL locked**
+
+本文件是给人和 AI 的行为约定。动手前先读完第 1、2、4 节。
+
+---
+
+## 1. 硬约束（违反即事故）
+
+1. **不得刷写任何分区**。BL 锁定 + secureboot keyver 4 + RPMB 锁，写错即不可逆变砖。
+   允许的只有：内存中的漏洞利用、`init_module` 加载、`/data` 下的普通文件读写。
+2. **不做不可逆操作**：不格式化、不 wipe、不改 BL/ARB 相关分区。
+3. **不擅自重启到 bootloader**；任何需要断连/重启的动作先说明后果。
+4. 授权是**按次**的：上一轮的「可以随意操作」不能当作这一轮的授权。
+
+---
+
+## 2. 打靶纪律（血泪总结）
+
+- **一次开机只发一枪**：同一 boot 内第二次打靶必卡死（相 0 punch 只对首次有效）。
+  失败就 `adb reboot` 重来，不要在同 boot 内重试。
+- **打靶前显式确认**：设备在线、`boot_completed=1`、load 低于阈值。
+- **关窗铁律**：恢复 SELinux 执法态（`setenforce 1`）必须排在所有 root 动作之后；
+  先翻回 enforcing 就再没有窗口了。
+- **活窗口里绝不**：`rmmod` 出货模块、跑 `ksud post-fs-data`/`late-load`/`bootstrap`。
+- **判据纪律**：多判据 + 正对照；「没有那一行」≠「失败了」，失败路径必须自己把回执打出来。
+- 内核 panic 前日志进不了任何设备（`console=null`），要用**落盘探针**（`/data/local/ksu_probe.txt`）取证。
+  **`/data/local/tmp` 是 tmpfs，重启即清空**，探针一律写 `/data/local/`。
+
+---
+
+## 3. 环境事实（不要重复勘查）
+
+| 项 | 值 |
+|---|---|
+| adb | `D:/Data/SDK/Android/platform-tools/adb.exe`，序列号 `34493389160027Q` |
+| NDK clang | `D:/DevEnv/SDKs/Android/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe` |
+| WSL | Ubuntu-24.04，用户 `builder`（sudo 免密） |
+| 设备内核树 | WSL `/home/builder/kernel-54`（android11-5.4-lts，5.4.302）+ `out-dev`（clang11/LTO/CFI） |
+| clang11 | WSL `/home/builder/clang11/bin`（Android clang 11.0.1 = r383902） |
+| KSU 源码 | WSL `/home/builder/ksunext`（KernelSU-Next v3.4.2） |
+| 符号表 | `ghostlock/syms_all.txt`（179058 行，格式 `addr type name`） |
+| 设备 config | `ksu-build/device_config`（5651 项，来自 `/proc/config.gz`） |
+
+**Windows 侧 shell 注意事项**
+- 用 `win_bash`（真 MSYS bash），不要用走 PowerShell 的 `bash` 工具（`ls -la` 会报错）。
+- 该环境**缺 `chmod`、`tee`、`strings`、`nohup`**：脚本一律 `bash x.sh` 调用，不要 `chmod +x`；重定向用 `> log 2>&1`。
+- 路径含中文/空格时，命令里 `MSYS_NO_PATHCONV=1`（尤其 `llvm-nm`/`adb push`）。
+- `win_bash` 是持久 shell：cwd 与 `export` 会残留，切目录用 `workdir` 参数。
+
+---
+
+## 4. 代码与路径规范
+
+- 项目内脚本**不得出现旧工作区路径**（`.../deepseek-harness/默认工作区`），统一用 `D:/Data/Work/Project/IQOO-Neo5S`。
+- 新增脚本放 `ghostlock/`（利用链）或 `scripts/`（辅助），必须可重复执行。
+- 每次打靶的日志保留在 `ghostlock/run_*.log`，**日志是本项目最重要的证据**，不要删、不要覆盖。
+- 二进制产物（`*.ko`、`build/*`、`ota/*`、`*.apk`、`refs/`）进 `.gitignore`，**构建方法必须写进 docs**，保证可重建。
+- 文档与代码同步：改了核心机制就更新 `docs/` 对应章节，并在 README 的状态表里改状态。
+
+---
+
+## 5. Git 规范
+
+- **只建本地仓库，绝不上传到 GitHub/Gitee 等任何平台**（用户未授权）。
+- 提交信息格式：`<区域>: <做了什么>`，例如
+  - `ghostlock: 修复 find_self_task 假阳性，加几何闸门`
+  - `ksu: 定位 5.4 崩溃点 ksu_syscall_hook_init`
+  - `docs: 补充 struct module 布局推导`
+- 一次提交只做一件事；先 `git status` 确认没有把大文件带进去。
+- 大文件（>5MB 文本、任何二进制）先问自己「能不能重建」，能就 ignore。
+
+---
+
+## 6. 检索优先于试错
+
+遇到卡点先搜（酷安 `C:/Users/linglu/.dsh/skills/coolapk-search/coolapk.mjs`、GitHub、XDA），
+确认没有现成方案再自研。本项目的两个客观事实：
+- **社区没有 Neo5S / 5.4.281-qgki 的 KSU 模块**（`refs/temproot-backup` 全量汇总已确认）。
+- 官方与售后是唯一能解 BL 的通道，本项目的临时 root 路线是「不解 BL 的替代方案」。
+
+---
+
+*本文件随项目演进更新。*
