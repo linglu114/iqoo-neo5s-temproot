@@ -50,6 +50,8 @@ install_mod() {
   mid="$1"
   mzip="$2"
   if [ -d "/data/adb/modules/$mid" ]; then
+    # ★ 幂等分支也要清 pending 标记（见下方注释）
+    rm -f "/data/adb/modules/$mid/update"
     echo "module $mid already installed, skip"
     return 0
   fi
@@ -63,14 +65,34 @@ install_mod() {
     rmdir "/data/adb/modules_update/$mid" 2>/dev/null
     echo "merged $mid -> /data/adb/modules/$mid"
   fi
+  # ★★ 必须删掉 update 标记（2026-12-02 07:35 定位的真根因）：
+  #   update 是 KernelSU 的「待重启生效」标记。zygiskd 启动时见到它，会判定模块仍是
+  #   pending/corrupted，立即 abort，并在 /data/adb/zygisksu/.abort_msg 写
+  #   "❌ Module files corrupted" —— 文件其实一个都没坏。
+  #   实测：rm -f 三个模块的 update 之后，zygiskd 立刻正常启动（生成 modules_info + znctx）。
+  rm -f "/data/adb/modules/$mid/update"
   [ -d "/data/adb/modules/$mid" ] && echo "module $mid OK" || echo "module $mid FAILED"
 }
 
-# 顺序不能变：meta 元模块 -> zygisksu -> zygisk_vector
-install_mod meta-overlayfs /data/local/tmp/meta-overlayfs.zip
+# ★ 顺序（2026-12-02 全新机器实测修正）：普通模块先装，meta-overlayfs 必须最后装。
+# 原因：meta 一装上就进入「pending changes」状态，KernelSU 随后用
+#   ❌ Installation Blocked / A metamodule with custom installer is active /
+#   Action required: Reboot to apply changes first
+# 拒绝所有后续模块安装 —— 实测 zygisksu 与 zygisk_vector 都 rc=1 FAILED。
+# 而 zygiskd 只需要 /data/adb/modules/zygisksu 存在，与 meta 无关，所以 meta 放最后不影响注入。
 install_mod zygisksu      /data/local/tmp/zygisknext.zip
 install_mod zygisk_vector /data/local/tmp/v21.zip
+install_mod meta-overlayfs /data/local/tmp/meta-overlayfs.zip
 echo "modules=[$(ls /data/adb/modules 2>/dev/null | tr '\n' ' ')]"
+
+# 前置检查：zygisksu 没装成功就没有 zygiskd，后面全都是空转（实测 07:23 那次 post.sh 在 [3] 空转 40s 后消失）
+if [ ! -d /data/adb/modules/zygisksu ]; then
+  echo "--- [3] SKIP：/data/adb/modules/zygisksu 不存在（zygisksu 没装成功）---"
+  echo "modules=[$(ls /data/adb/modules 2>/dev/null | tr '\n' ' ')]"
+  echo "READY_FOR_B=0"
+  echo "=== POST-A DONE $(date)（失败：zygisksu 未安装，本 boot 无法注入；adb reboot 后重来）==="
+  exit 4
+fi
 
 echo "--- [3] zygiskd（必须 system_server 域；shell 域会被 zygote 域拒绝 accept）---"
 ZNCTL=/data/adb/ksu/bin/znctl
@@ -91,6 +113,14 @@ while [ $i -lt 30 ]; do
   sleep 1
 done
 echo "zn_procs=$(ps -A | grep -c '[z]n-daemon')"
+# 防御：daemon 没起来时不要打 READY_FOR_B=1（否则 injector 会白等 nsdaemon 60s 直到超时）
+if [ "$(ps -A | grep -c '[z]n-daemon')" -eq 0 ]; then
+  echo "abort_msg=$(cat /data/adb/zygisksu/.abort_msg 2>/dev/null)"
+  echo "zn_a_log=$(cat /data/local/tmp/zn_a.log 2>/dev/null)"
+  echo "READY_FOR_B=0"
+  echo "=== POST-A DONE $(date)（失败：zn-daemon 没起来，看 abort_msg）==="
+  exit 5
+fi
 
 echo "--- [4] 等 zn-daemon 完全 detach（ppid=1）---"
 # 为什么不能只看「zygiskd ready」：06:44 那次 daemon 刚起 2 秒就 kill zygote，

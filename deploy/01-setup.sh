@@ -26,8 +26,8 @@ for n in $(asset_names); do
 done
 
 # 可执行的文件（toybox chmod 存在；不要用 ls -l 判断）
-ash "chmod 755 $DEV_TMP/perfips $DEV_TMP/pr $DEV_TMP/absmod" || die "chmod 失败"
-ash "chmod 644 $DEV_TMP/post.sh $DEV_TMP/injector.sh $DEV_TMP/chk3.sh $DEV_TMP/ctrl.txt" || true
+ash "chmod 755 $DEV_TMP/perfips $DEV_TMP/pr $DEV_TMP/absmod $DEV_TMP/ksud" || die "chmod 失败"
+ash "chmod 644 $DEV_TMP/post.sh $DEV_TMP/injector.sh $DEV_TMP/chk3.sh $DEV_TMP/ctrl.txt $DEV_TMP/meta-overlayfs.zip $DEV_TMP/zygisknext.zip $DEV_TMP/v21.zip" || true
 
 hr
 say "校验（设备端大小 / 权限）"

@@ -96,6 +96,17 @@ while [ "$waited" -lt "$TIMEOUT_POST" ]; do
     done_flag=1
     break
   fi
+  # 快速失败：pr 已经退出、却始终没有 post_prod2.out ⇒ 打靶没拿到 root（post.sh 根本没被 exec）
+  # 实测（2026-12-02 07:17 boot 8dd66e7e）：pr.log 里 CapEff=0000000000000000、[KID>out] NO，
+  # 根因是"SLA 认不出自己的 task_struct ⇒ 不开火"。这类失败约占 1/3，本 boot 已用掉一枪，只能重启重来。
+  if [ -z "$tail_out" ] && [ "$waited" -gt 20 ]; then
+    prp=$(ash "pidof pr 2>/dev/null" | tr -d '\r')
+    if [ -z "$prp" ]; then
+      say "pr 已退出，但没有 $DEV_TMP/post_prod2.out ⇒ 打靶没拿到 root"
+      ash "grep -E 'CapEff|KID>out|SLA|收工|DONE' $DEV_TMP/pr.log 2>/dev/null | tail -10" | tr -d '\r' | sed 's/^/  /'
+      die "打靶失败（临时 root 未到手）。本 boot 已用掉一枪 —— adb reboot 后重跑。成功判据：pr.log 出现 uid=0(root)。"
+    fi
+  fi
   if [ $((waited % 30)) -eq 0 ]; then
     say "  t=${waited}s  $(printf '%s' "$tail_out" | tail -1)"
   fi

@@ -14,7 +14,7 @@
 |---|---|
 | 电脑 | bash（Linux / macOS / WSL / Git-Bash 均可）、`adb`、`python3` |
 | 手机 | 开启 USB 调试、连上电脑、`adb devices` 能看到 |
-| 资产 | `ne5s-app/assets/` 下 9 个文件（见 §3） |
+| 资产 | `ne5s-app/assets/` 下 13 个文件（见 §3；含首次部署用的 `ksud` 与三个模块 zip） |
 | 状态 | **本 boot 还没打过靶**（一次开机一枪） |
 
 ```bash
@@ -36,7 +36,7 @@ bash deploy/run-all.sh
 ## 2. 分步（推荐，失败好定位）
 
 ```bash
-bash deploy/01-setup.sh        # 投放 9 个文件到 /data/local/tmp 并校验大小
+bash deploy/01-setup.sh        # 投放 13 个文件到 /data/local/tmp 并校验大小
 bash deploy/02-stage-a.sh      # 采样 → 求 slide → 打靶 → KSU → zygiskd → injector → kill zygote
 bash deploy/03-stage-b.sh      # 等 injector 落盘 → 只读判定
 bash deploy/04-recover.sh      # 仅在 Vector 失效但 KSU 还在时用：不重打靶，重新注入
@@ -53,6 +53,10 @@ bash deploy/04-recover.sh      # 仅在 Vector 失效但 KSU 还在时用：不�
 | `perfips`、`pr`、`absmod` | 编译：`ghostlock/build_all.sh`（见 docs/03） |
 | `kernelsu_prod.ko`、`fixuts_dev.ko` | 编译：`ksu-build/`（见 docs/04，需 WSL + clang11 + LTO + CFI） |
 | `post.sh`、`injector.sh`、`chk3.sh`、`ctrl.txt` | 本仓库文本，直接从 `ne5s-app/assets/` 取 |
+| `ksud`、`meta-overlayfs.zip`、`zygisknext.zip`、`v21.zip` | 首次部署用（见下）。`v21.zip` 里的 `daemon.apk` 已换成打过 dex2oat 补丁的版本（3,293,384 B，`sha256` 已同步） |
+
+> **全新机器第一次跑会自动装模块**：`post.sh` 的 `[2.5]` 段会 `cp ksud` → `ksud module install` 三个 zip
+> → 手动把 `modules_update/<id>` 合并进 `modules/<id>`。已装的会自动跳过（幂等），所以日常开机重跑不会重复装。
 
 从 Release 下载时，解压到 `ne5s-app/assets/` 即可；也可以用 `ASSET_DIR=/other/path` 指向别处。
 

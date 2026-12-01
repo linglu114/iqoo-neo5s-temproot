@@ -27,7 +27,11 @@ fixuts_dev.ko|0|修复 GhostLock 写坏的 uts.sysname（best-effort）
 post.sh|0|段 A 打靶后的回调脚本
 injector.sh|0|延迟注入器（等 nsdaemon → 起 lspd）
 chk3.sh|0|只读自检（maps 判据）
-ctrl.txt|0|KASLR 正对照符号表（addr width name）"
+ctrl.txt|0|KASLR 正对照符号表（addr width name）
+ksud|1|KernelSU 用户态（首次部署：ksud module install）
+meta-overlayfs.zip|0|元模块 OverlayFS 1.3.1（首次部署）
+zygisknext.zip|0|Zygisk Next 1.5.3（首次部署）
+v21.zip|0|Vector v2.1，daemon.apk 已换 patched 版（首次部署）"
 
 # ---- 输出 ----
 ts()  { date '+%H:%M:%S'; }
