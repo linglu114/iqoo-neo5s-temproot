@@ -45,3 +45,8 @@ desktop.ini
 ghostlock/build/
 ghostlock/build_*.log
 ghostlock/*.o
+
+# Gradle 构建目录（编 manager APK 用，产物可重建）
+build-manager/
+# 临时验证脚本（t1..t12）
+ghostlock/t[0-9]*.sh

@@ -1,0 +1,19 @@
+# -*- coding: utf-8 -*-
+import base64, re
+p='/home/builder/ksunext/kernel/supercall/supercall.c'
+s=open(p,encoding='utf-8',errors='surrogateescape').read()
+newfunc=base64.b64decode('bG9uZyBrc3Vfc3VwZXJjYWxsX3JlYm9vdChjb25zdCBzdHJ1Y3QgcHRfcmVncyAqcmVncykKewogICAgaW50IG1hZ2ljMSA9IChpbnQpUFRfUkVHU19QQVJNMShyZWdzKTsKICAgIGludCBtYWdpYzIgPSAoaW50KVBUX1JFR1NfUEFSTTIocmVncyk7CiAgICB1bnNpZ25lZCBsb25nIGFyZzQgPSAodW5zaWduZWQgbG9uZylQVF9SRUdTX1NZU0NBTExfUEFSTTQocmVncyk7CgojaWZkZWYgS1NVX0RJUkVDVF9UQUJMRV9IT09LCiAgICBpZiAobWFnaWMxID09IEtTVV9JTlNUQUxMX01BR0lDMSAmJiBtYWdpYzIgPT0gS1NVX0lOU1RBTExfTUFHSUMyKSB7CiAgICAgICAgaW50IGZkID0ga3N1X2luc3RhbGxfZmQoKTsKICAgICAgICBpZiAoZmQgPj0gMCkgewogICAgICAgICAgICBpZiAoIWNvcHlfdG9fdXNlcigoaW50IF9fdXNlciAqKWFyZzQsICZmZCwgc2l6ZW9mKGZkKSkpCiAgICAgICAgICAgICAgICByZXR1cm4gMDsKICAgICAgICAgICAga3N1X2Nsb3NlX2ZkKGZkKTsKICAgICAgICB9CiAgICB9CiNlbHNlCiAgICBpZiAobWFnaWMxID09IEtTVV9JTlNUQUxMX01BR0lDMSAmJiBtYWdpYzIgPT0gS1NVX0lOU1RBTExfTUFHSUMyKSB7CiAgICAgICAgc3RydWN0IGtzdV9pbnN0YWxsX2ZkX3R3ICp0dyA9IGt6YWxsb2Moc2l6ZW9mKCp0dyksIEdGUF9BVE9NSUMpOwogICAgICAgIGlmICh0dykgewogICAgICAgICAgICB0dy0+b3V0cCA9IChpbnQgX191c2VyICopYXJnNDsKICAgICAgICAgICAgdHctPmNiLmZ1bmMgPSBrc3VfaW5zdGFsbF9mZF90d19mdW5jOwogICAgICAgICAgICBpZiAodGFza193b3JrX2FkZChjdXJyZW50LCAmdHctPmNiLCBUV0FfUkVTVU1FKSkgewogICAgICAgICAgICAgICAga2ZyZWUodHcpOwogICAgICAgICAgICAgICAgcHJfd2FybigiZGlyZWN0IHJlYm9vdDogaW5zdGFsbCBmZCBhZGQgdGFza193b3JrIGZhaWxlZFxuIik7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CiNlbmRpZgogICAgcmV0dXJuIGtzdV9kaXJlY3RfY2FsbF9vcmlnKF9fTlJfcmVib290LCByZWdzKTsKfQ==').decode('utf-8')
+newinit=base64.b64decode('I2lmZGVmIEtTVV9ESVJFQ1RfVEFCTEVfSE9PSwogICAgKHZvaWQpcmM7CiAgICBwcl9pbmZvKCJzdXBlcmNhbGw6IGtwcm9iZSBza2lwcGVkIChkaXJlY3QgdGFibGUgaG9vayBoYW5kbGVzIHJlYm9vdClcbiIpOwojZWxzZQogICAgcmMgPSByZWdpc3Rlcl9rcHJvYmUoJnJlYm9vdF9rcCk7CiAgICBpZiAocmMpIHsKICAgICAgICBwcl9lcnIoInJlYm9vdCBrcHJvYmUgZmFpbGVkOiAlZFxuIiwgcmMpOwogICAgfSBlbHNlIHsKICAgICAgICBwcl9pbmZvKCJyZWJvb3Qga3Byb2JlIHJlZ2lzdGVyZWQgc3VjY2Vzc2Z1bGx5XG4iKTsKICAgIH0KI2VuZGlm').decode('utf-8')
+i=s.index('long ksu_supercall_reboot(const struct pt_regs *regs)')
+j=s.index('static struct kprobe reboot_kp', i)
+s=s[:i]+newfunc+chr(10)+chr(10)+s[j:]
+oldinit='''    rc = register_kprobe(&reboot_kp);
+    if (rc) {
+        pr_err("reboot kprobe failed: %d\\n", rc);
+    } else {
+        pr_info("reboot kprobe registered successfully\\n");
+    }'''
+assert oldinit in s, 'oldinit missing'
+s=s.replace(oldinit, newinit, 1)
+open(p,'w',encoding='utf-8').write(s)
+print('supercall patched')

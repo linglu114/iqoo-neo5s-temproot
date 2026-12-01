@@ -17,17 +17,24 @@
 |---|---|---|
 | GhostLock 临时 root（uid=0 / CapEff 3fffffffff / Seccomp 0 / SELinux Permissive） | ✅ 多次复现 | `ghostlock/pr_neo5s_success.log` |
 | 内核符号表还原（179058 个符号，含结构偏移反汇编验证） | ✅ | `ghostlock/syms_all.txt`、`ghostlock/ota/neo5s.elf` |
-| 设备 `struct module` 真实布局（0x3c0，非源码 0x380） | ✅ 反汇编坐实 | 见 `docs/04-KernelSU移植.md` |
+| 设备 `struct module` 真实布局（0x3c0，非源码 0x380） | ✅ 反汇编坐实 | `docs/04` §4 |
+| 设备 `struct task_struct` 布局（+0x38 thread_info / +0xc8 sched.h） | ✅ v54 内存 dump | `docs/04` §4.1 |
 | clang11 + LTO + CFI 模块能被设备加载并执行 init | ✅ hello 正对照 | `ghostlock/run_v15b.log` |
 | KernelSU-Next v3.4.2 移植到 5.4 并编译成功 | ✅ | `ksu-build/kernelsu_dev.ko` |
-| kernelsu.ko 加载并常驻 | ✅ v40/v46（`kernelsu ... Live`） | `ghostlock/run_v40.log` |
-| KernelSU init 完整走完（跳过 syscall hook 时） | ✅ v39/v40 探针 P30 | `docs/04` §6.1 |
-| syscall 拦截通道（tracepoint / kprobe / direct 表项） | ⏳ tracepoint 崩、kprobe 不触发、direct 未实测 | `docs/04` §6.3–§6.4 |
-| 免电脑（手机端自助）提权 + 管理器接管 | ⏳ 方案已定，未实施 | `docs/05-下一步.md` |
+| kernelsu.ko 加载并常驻、init 走完 P30 | ✅ v55 | `ghostlock/run_v55.log` |
+| direct 6 项 syscall hook（setresuid/execve/execveat/newfstatat/faccessat/reboot） | ✅ v56 | `ghostlock/run_v56.log` |
+| supercall 取 fd + ioctl GET_INFO | ✅ v55（`version=33751 uapi=5`） | `ghostlock/run_v55.log` |
+| `su` 可用（uid=0 / CapEff 3fffffffff） | ✅ v57 | `ghostlock/run_v57.log` |
+| 管理器识别内核（工作中 · LKM · 越狱模式） | ✅ v58 | `ghostlock/run_v58.log` |
+| uapi 与官方 APK 对齐（红字警告消失） | ✅ v59 | `ksu_ui_v59.png` |
+| manager 调 ksud 不被 seccomp 拦 | ✅ v61 | `ghostlock/run_v61.log` |
+| GhostLock 写坏的 `uts.sysname` 已修（ART 不再崩） | ✅ v62 | `ksu-build/fixuts_dev.ko` |
+| **管理器超级用户列表 / 单个 App 授权** | ✅ v62 实测 | `ksu_su_t2.png`、`ksu_su_t5.png` |
+| 免电脑（手机端自助）提权 + 管理器接管 | ⏳ 方案已定，未实施 | `docs/05` |
 
-**一句话结论**：临时 root 已稳定可用；KernelSU 内核模块的 ABI/CFI 硬墙已全部打通，
-模块能加载、init 能完整走完。现在卡在「syscall 拦截通道」：tracepoint 路径生效即崩，
-reboot kprobe 从不触发，direct 表项 hook 已实现但尚未实测成功。
+**一句话结论**：临时 root + 自编译 KernelSU 模块 + 官方管理器已经**全线打通**——
+模块加载、init、6 项 syscall hook、supercall fd、`su`、管理器识别、超级用户列表与授权全部实测通过。
+只剩两个工程项：把 fixuts 集成进一键脚本、以及手机端免电脑流程。
 
 ---
 
@@ -84,8 +91,9 @@ IQOO-Neo5S/
 # 1) 编 pr / perfips
 bash ghostlock/build_all.sh        # 或见 docs/03
 
-# 2) 一次开机只发一枪：reboot → 采 perfip → 解 slide → 打靶
-bash ghostlock/run_stage1.sh
+# 2) 一次开机只发一枪：reboot → 采 perfip → 解 slide → 打靶 → 加载 kernelsu
+#    （v62 起 post 里会自动先跑 fixuts 修 uts.sysname，否则管理器/ART 会崩）
+bash ghostlock/run_ksu_v62.sh
 
 # 3) 成功判据（全部满足才算成功）
 #    [KID>out] uid=0(root) ... CapEff 0000003fffffffff

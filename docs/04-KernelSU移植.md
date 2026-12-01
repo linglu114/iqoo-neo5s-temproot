@@ -128,6 +128,77 @@ clang11 objcopy 没有 `--update-section`。
 
 ---
 
+## 4.1 设备 `struct task_struct` 布局（v54 实证，2026-12-01）
+
+**这是阻塞所有 KSU 功能的关键差异**：源码树（5.4.302，甚至用设备 `/proc/config.gz` 重建的
+`out-dev2`）里 `task_struct` 的 `cred` 在 `0x740`，设备在 `0x848`。模块里所有内联的
+`current->xxx` 全部错位，导致 `ksu fd installed: 7 for pid 0`、`setup ksu cred failed`、
+`copy_to_user` 失败（`access_ok` 走 `thread_info.addr_limit`）。
+
+### 反汇编定位到的设备偏移（`ghostlock/ota/neo5s.elf`）
+
+| 字段 | 设备 | 我们的源码树 | 证据（设备反汇编） |
+|---|---|---|---|
+| `thread_info.addr_limit` | 0x40 | 0x08 | `do_exit`：`str x8,[x19,#64]`（KERNEL_DS） |
+| `thread_info.preempt_count` | 0x50 | 0x18 | `do_exit`：`ldr w8,[x19,#80]` + `tst #0x1fff00`（in_interrupt） |
+| `state` | 0x60 | 0x28 | `wake_up_new_task`：`str xzr,[x20,#96]` |
+| `prio` / `static_prio` | 0xb4 / 0xb8 | 0x7c / 0x80 | pr.c 活体验证（rt_mutex_adjust_pi） |
+| `sched_class` | 0xc8 | 0x90 | `wake_up_new_task`：`ldr x8,[x20,#200]` |
+| `se` | 0x100 | 0xc0 | `sched_fork`：`str x8,[x19,#304]`（`se.group_node`=+48） |
+| `dl` | 0x420 | 0x318 | `sched_fork`：`add x8,x19,#1056`；`__getparam_dl`：`ldr x8,[x0,#1080]`（dl_runtime=+24） |
+| `mm` | 0x5e0 | 0x4d8 | `do_exit`：`ldr x0,[x19,#1504]` → `sync_mm_rss` |
+| `pid` / `tgid` | 0x690 / 0x694 | 0x588 / 0x58c | `do_exit` 的 idle 检查：`ldr w8,[x19,#1680]` |
+| `real_parent` | 0x6a0 | 0x598 | `__arm64_sys_getppid`：`ldr x0,[x8,#0x6a0]` |
+| `thread_pid` | 0x6f8 | 0x5f0 | `__task_pid_nr_ns`：`ldr x8,[x21,#1784]` |
+| `real_cred` / `cred` | 0x840 / 0x848 | 0x738 / 0x740 | `__arm64_sys_getuid`：`ldr x8,[x8,#2120]` 再 `ldr w8,[x8,#4]` |
+| `comm` | 0x858 | 0x750 | v54 内存 dump 里 `"absmod"` 字面量 |
+| `files` | 0x878 | 0x770 | `get_unused_fd_flags`：`ldr x8,[x8,#2168]` |
+| `alloc_lock` | 0x918 | 0x810 | `__set_task_comm`：`add x21,x0,#2328` |
+| `pi_waiters` / `pi_blocked_on` | 0x928 / 0x940 | 0x820 / 0x838 | pr.c 活体验证（remove_waiter） |
+
+### 差异的两处插入点（已定量）
+
+1. **`struct thread_info` 前面多 0x38 字节**（vivo 在 `flags` 与 `addr_limit` 之间塞了 56 字节）：
+   `thread_info` 从 40(0x28) 变成 96(0x60)，于是 `state` 之后全部 +0x38。
+2. **`struct sched_task_group *` 之后、`struct sched_dl_entity dl` 之前多 0xc8 字节**
+   （`se` 的 64 字节对齐又贡献 0x8，合计相对源码 +0x108）。`dl` 及其之后全部 +0x108。
+
+实现：`ghostlock/patch_dev_layout.py` 改两处头文件——
+
+```c
+/* arch/arm64/include/asm/thread_info.h */
+unsigned long flags;
+unsigned long __vivo_pad_ti[7];   /* +56，让 addr_limit 落在 0x40 */
+mm_segment_t addr_limit;
+
+/* include/linux/sched.h（sched_task_group 之后、dl 之前） */
+unsigned char __vivo_pad_dl[0xc8];   /* 让 dl 落在 0x420 */
+```
+
+### 实证：v54 设备内存 dump（`ghostlock/run_v54.log`）
+
+`ghostlock/tdump.c` 编成模块，用 GhostLock 拿 root 后 `insmod`，把 `current` 起的 8KB
+原样 dump 到 `/data/local/tdump.txt`（模块本身不碰任何 task 字段，所以不受布局影响）。
+结果**逐字段命中**：
+
+```
+CUR=ffffffbc2d08a300
+state 0x60 = 0            flags 0x74 = 4194560      prio 0xb4 = 120
+comm 0x858 = "absmod"      pid/tgid 0x690/0x694 = 14046/14046
+real_cred 0x840 = ffffffbd3f7e7480    cred 0x848 = ffffffbd3f7e7480  (相等=RUNNING 无 override)
+files 0x878 = ffffffbd44192680        mm 0x5e0 = ffffffbe3088b480
+real_parent 0x6a0 = ffffffbc302f3480  thread_pid 0x6f8 = ffffffbdf891ad80
+```
+
+打完这两处补丁后 `pahole` 校验：`pid 1680`、`real_parent 1696`、`thread_pid 1784`、
+`cred 2120`、`comm 2136`、`files 2168`、`alloc_lock 2328`、`pi_waiters 2344`、
+`pi_blocked_on 2368`、`dl 1056`、`se 256`——与设备一一对齐。
+
+> 注：`se`/`rt` 区间的插入点只影响 KSU 不使用的调度字段，不影响 `dl` 及其之后的字段，
+> 因此按"`dl` 之前插入"实现是安全的。
+
+---
+
 ## 5. CFI：真正的硬墙（以及如何破）
 
 设备 `CONFIG_CFI_CLANG=y`、`CONFIG_CFI_PERMISSIVE` 未开 ⇒ 间接调用目标不是合法
@@ -259,7 +330,8 @@ P07..P22 (module_blacklist / feature_init / sulog / adb_root / lsm_hook /
 
 | 产物 | 说明 |
 |---|---|
-| `ksu-build/kernelsu_dev.ko` | 412064 B，this_module 0x3c0，vermagic `5.4.281-qgki-g00caa393cdd5 ... modversions aarch64`，178 个未定义符号 |
+| `ksu-build/kernelsu_dev.ko` | 417148 B（v61 标准构建），this_module 0x3c0，vermagic `5.4.281-qgki-g00caa393cdd5 ... modversions aarch64`，174 个未定义符号 |
+| `ksu-build/fixuts_dev.ko` | 77952 B，修 `init_uts_ns.name.sysname`（见 §9.4） |
 | `ksu-build/hello54_dev.ko` | 正对照，76800 B，能加载并执行 init |
 | `ksu-build/device_config` | 设备真实 config |
 
@@ -280,9 +352,112 @@ aarch64-linux-gnu-nm -u ksu-build/kernelsu_dev.ko | wc -l                       
 | 编译通过（clang11 + LTO + CFI，5.4 内核树） | ✅ |
 | this_module 布局匹配设备 | ✅（hello 证明） |
 | 加载并跳进 init 函数 | ✅ |
-| `ksu_syscall_hook_init` 全程（表 patch + dispatcher 安装） | ✅（v29，kimage_voffset 方案） |
-| init 完整走完 P30 | ✅（v39/v40，跳过 syscall hook 时） |
-| 模块常驻不崩 | ✅（v40/v46，`kernelsu ... Live`） |
+| `ksu_syscall_hook_init` 全程（表 patch） | ✅（v29，kimage_voffset 方案） |
+| init 完整走完 P30 | ✅（v39/v40 跳过 syscall hook 时；v55 起全开也走完） |
+| 模块常驻不崩 | ✅（v40/v46/v55） |
 | tracepoint + dispatcher 路径 | ❌ 生效即 panic（v41–v43） |
 | reboot kprobe 接 supercall | ❌ handler 从不触发（v48） |
-| direct 表项 hook 方案 | ⏳ 已编译（v50 412864 B），打靶相 1 随机 panic，**未测到** |
+| **direct 表项 hook（6 项）** | ✅ v56 全装不崩，v57 起 `su` 可用 |
+| **supercall fd / ioctl GET_INFO** | ✅ v55：`version=33751 flags=0x5 features=0x2714` |
+| **manager 识别内核** | ✅ v58：`Crowning manager: com.rifsxd.ksunext(uid=10312)` |
+| **uapi 与官方 APK 对齐（5）** | ✅ v59：红字「管理器版本 5 过低」消失 |
+| **manager 调 ksud 不再被 seccomp 拦** | ✅ v61：`disabling seccomp for ksud` |
+| **uts.sysname 被写坏 → ART 崩溃** | ✅ v62：`fixuts_dev.ko` 修回，超级用户列表出来 |
+| 模块页 / 设置页 | ⏳ 待系统性验证（列表接口已通） |
+---
+
+## 9. 管理器全线打通（v55 → v62）
+
+这一节记录「模块能加载」到「管理器功能可用」之间踩过的四个真问题，每个都有实测证据。
+
+### 9.1 direct 表项 hook：从 1 项扩到 6 项
+
+`ksu_syscall_hook_init` 的 tracepoint 路线在 5.4 上生效即 panic（§6.1），最终走的是**直接改 `sys_call_table` 表项**：
+
+| NR | 名字 | wrapper |
+|---|---|---|
+| 147 | setresuid | `ksu_w_setresuid` |
+| 221 | execve | `ksu_w_execve` |
+| 281 | execveat | `ksu_w_execveat` |
+| 79 | newfstatat | `ksu_w_newfstatat` |
+| 48 | faccessat | `ksu_w_faccessat` |
+| 142 | reboot | `ksu_w_reboot`（supercall 通道，**不能省**） |
+
+补丁脚本 `ghostlock/patch_direct6.py`；表项 patch 用 `kimage_voffset` 求物理地址（§6.2），**不能用 `phys_from_virt`，也不能用内核自带 `aarch64_insn_patch_text`**（5.4 的 `patch_map` 对 .rodata 走 `vmalloc_to_page` 会 BUG_ON）。
+
+v56 实测：`direct: hooked nr=147/221/281/79/48/142` 六条全成功，模块不崩。
+
+### 9.2 seccomp：管理器根本不走 `/system/bin/su`
+
+**症状**：超级用户页永远转圈，logcat 反复
+`KernelSU driver install syscall was blocked by seccomp` → `could not retrieve kernelsu driver fd` → `fetchAppList failed`。
+
+**根因**：管理器（libsu）是**直接 exec 自己的 `lib/arm64/libksud.so`**，不经过 `sucompat` 的 `/system/bin/su` 路径，因此没有 `escape_with_root_profile()` 里的 `disable_seccomp()`，也没继承 `[ksu_driver_su]` fd；ksud 只能回退到 `reboot` magic syscall 取 fd，而这个 syscall 被 App 继承自 zygote 的 seccomp filter 挡住。
+
+**修法**（`ghostlock/patch_ksud_seccomp.py`）：
+1. `kernel/policy/app_profile.c`：`static void disable_seccomp(void)` → `void ksu_disable_seccomp(void)`，同步改调用点；
+2. `app_profile.h` 导出声明；
+3. `feature/sucompat.c` 在拿到 `filename_user` 之后、判断 `su_path` 之前，用 `strncpy_from_user` 取路径，命中 `strstr(kpath, "ksud")` 就 `ksu_disable_seccomp()`。
+
+v61 实测：dmesg 每次启动管理器刷出
+`KernelSU: exec of /data/app/~~.../lib/arm64/libksud.so: disabling seccomp for ksud`，
+logcat 里三类错误全部消失，ksud 的 `Su / Install / Module / Susfs` 子命令全部正常返回。
+
+### 9.3 uapi 对齐（红字「管理器版本 5 过低」）
+
+WSL 里 `~/ksunext` 是 master（`v3.4.2-396-g86be765e`，`KERNEL_SU_UAPI_VERSION = 6`），
+而上游只发布 tag 的 APK（33355，uapi 5），**没有 uapi 6 的 APK**。
+`uapi/supercall.h` 里 5→6 只新增 `KSU_IOCTL_LOOKUP_SYMBOLS` 与 `KSU_GET_INFO_FLAG_PREINIT`，管理器侧完全不用，
+所以用 `ghostlock/patch_uapi5.py` 把内核侧改回 **5**，与官方 APK 严格对齐（v59 实测红字消失）。
+
+### 9.4 ★ uts.sysname 被 GhostLock 写坏（最隐蔽的一个）
+
+**症状**：seccomp 修好后列表仍转圈，logcat 里管理器 fork 出的 root shell 直接 abort：
+
+```
+F com.rifsxd.ksunext:root:0: Check failed: strcmp(uts.sysname, "Linux") == 0
+                              (strcmp(uts.sysname, "Linux")=-238, 0=0)
+F Fatal signal 6 (SIGABRT) in tid .ksunext:root:0
+    backtrace: libartbase.so art::IsKernelVersionAtLeast(int,int)+764
+               libart.so   _GLOBAL__sub_I_mark_compact.cc
+```
+
+**根因（实测坐实）**：GhostLock 打靶会把 `init_uts_ns.name.sysname` 写坏成 `"Linu" + 0x01`：
+
+```
+$ adb shell uname -s
+Linu          # 少一个 x，第 5 字节是 0x01
+```
+
+pr 自己的日志也留了证据：`[H] 结束 ... 最终 sysname=4c696e7501000000...`（`4c 69 6e 75` = "Linu"，然后 `01`）。
+ART 启动时 `IsKernelVersionAtLeast()` 的 `CHECK(strcmp(uts.sysname,"Linux")==0)` 直接 abort，
+所以 **libsu 的 root shell 起不来 → 列表永远是空的 → 页面转圈**。
+同一原因也解释了之前 `artd`（dexopt）的 349 条同款 abort。
+
+**修法**：`ghostlock/fixuts.c` 编成 `fixuts_dev.ko`，init 里
+
+```c
+struct new_utsname *n = &init_uts_ns.name;
+/* 打印 before / bad 标志 */
+memset(n->sysname, 0, sizeof(n->sysname));
+memcpy(n->sysname, "Linux", 5);
+/* 打印 after */
+return -EINVAL;   /* 修完即退出，不常驻、不占模块槽 */
+```
+
+打靶后由 root 侧的 `absmod` 加载一次即可（`post_ksu_check10.sh`），dmesg 输出
+`fixuts: before=[Linu] bad=1` / `fixuts: after=[Linux]`，`uname -s` 立刻恢复 `Linux`。
+
+> **纪律新增：每一枪打靶之后都必须跑一次 fixuts**，否则管理器、artd、以及任何依赖 uname 的进程都会崩。
+> 这是一次性修复（每次 boot 一次），不需要常驻模块。
+
+### 9.5 v61/v62 实测证据
+
+| 检查 | 结果 |
+|---|---|
+| `absmod rc` | 0，`resolved from kallsyms: 174/174`、`init_module OK` |
+| `/proc/modules` | `kernelsu 442368 0 - Live` |
+| kstest | `ioctl rc=0 version=33751 flags=0x5 features=0x2714 uapi=5` |
+| `su -c id` | `uid=0(root) ... CapEff 3fffffffff` |
+| logcat `:root:0` | `Using CollectorTypeCC GC` → `load cost: 660` → `System.exit called, status: 0`（不再 SIGABRT） |
+| 超级用户页 | 列出全部已安装 App（百度 / 哔哩哔哩 / 部落冲突 …），点进 App Profile 可打开「超级用户」开关 |

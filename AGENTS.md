@@ -28,6 +28,10 @@
 - **判据纪律**：多判据 + 正对照；「没有那一行」≠「失败了」，失败路径必须自己把回执打出来。
 - 内核 panic 前日志进不了任何设备（`console=null`），要用**落盘探针**（`/data/local/ksu_probe.txt`）取证。
   **`/data/local/tmp` 是 tmpfs，重启即清空**，探针一律写 `/data/local/`。
+- **每一枪打靶之后必须加载一次 `fixuts_dev.ko`**（`absmod /data/local/tmp/fixuts_dev.ko`）：
+  GhostLock 会把 `init_uts_ns.name.sysname` 写成 `"Linu"+0x01`，导致 ART 的
+  `CHECK(strcmp(uts.sysname,"Linux")==0)` abort —— 管理器 libsu root shell（`:root:0`）、`artd` 全崩，
+  超级用户页永远转圈。v62 的 `post_ksu_check10.sh` 已内置这一步。
 
 ---
 
