@@ -34,7 +34,8 @@ if [ "$NSN" -lt 1 ]; then
 fi
 
 echo "--- 起 lspd（system_server 域 / 绝对路径 / late-inject 关）---"
-runcon u:r:system_server:s0 sh -c 'cd /data/adb/modules/zygisk_vector && nohup /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3 >/dev/null 2>&1 &'
+# setsid 必须：lspd 若与调用者同进程组，zygote 重启时的 processgroup 清理会把它一起带走
+runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/dev/null 2>&1 < /dev/null &
 echo "lspd_launched=$(date)"
 
 i=0
@@ -60,11 +61,19 @@ if [ "$OK" -eq 0 ]; then
   echo "INJECT_FAIL ss=$SS so=${SO:-0} libz=${LZ:-0}"
 fi
 
-# ---- 关键：用 root 做自检并落盘（PC 与 App 都能读）----
-echo "--- 自检（root 跑 chk3，结果落盘）---"
+# ---- 关键：做自检并落盘（PC 与 App 都能读）----
+# 注意：injector 由 GhostLock 的 KID 拉起，落在 u:r:kernel:s0 且已经是 uid=0。
+# 那个域里**没有 su**（/system/bin/su 只活在 shell 域的 mount namespace），
+# 所以这里绝不能 su -c —— 直接 sh 就行；su 只作兜底（本轮实测 su 会 127 写坏结果）。
+echo "--- 自检（跑 chk3，结果落盘）---"
 sleep 3
-su -c "sh /data/local/tmp/chk3.sh" > /data/local/tmp/.inj_self 2>&1
+sh /data/local/tmp/chk3.sh > /data/local/tmp/.inj_self 2>&1
 RC=$?
+if [ "$RC" -ne 0 ] || [ ! -s /data/local/tmp/.inj_self ]; then
+  echo "  sh 直接跑失败（rc=$RC），试 su 兜底"
+  su -c "sh /data/local/tmp/chk3.sh" > /data/local/tmp/.inj_self 2>&1
+  RC=$?
+fi
 publish /data/local/tmp/.inj_self
 rm -f /data/local/tmp/.inj_self
 echo "selfcheck_rc=$RC tmp_out=$TMP_OUT bytes=$(wc -c < "$TMP_OUT" 2>/dev/null)"

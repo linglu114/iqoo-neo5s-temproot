@@ -36,6 +36,20 @@ warn(){ printf '[%s] WARN  %s\n' "$(ts)" "$*" >&2; }
 die() { printf '[%s] FATAL %s\n' "$(ts)" "$*" >&2; exit 1; }
 hr()  { printf '%s\n' "------------------------------------------------------------"; }
 
+# winpath <path>：adb 是 Windows 原生程序，不认 MSYS 的 /d/... 形式；
+# 有 cygpath 就转成 D:/...，没有（Linux）原样返回。
+winpath() {
+  local p="$1"
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -w "$p"
+  elif printf '%s' "$p" | grep -qE '^/[A-Za-z]/'; then
+    # 没有 cygpath 时手动转：/d/Data/x -> d:/Data/x（adb 认 d:/ 也认 D:/）
+    printf '%s' "$p" | sed -E 's|^/([A-Za-z])/|\1:/|'
+  else
+    printf '%s' "$p"
+  fi
+}
+
 # ---- adb 封装 ----
 a() {
   if [ -n "$SERIAL" ]; then "$ADB" -s "$SERIAL" "$@"; else "$ADB" "$@"; fi

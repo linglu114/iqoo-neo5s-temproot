@@ -21,7 +21,7 @@ for n in $(asset_names); do
     continue
   fi
   say "  推送 $n（$local_sz B）"
-  a push "$ASSET_DIR/$n" "$DEV_TMP/$n" >/dev/null || die "push $n 失败"
+  a push "$(winpath "$ASSET_DIR/$n")" "$DEV_TMP/$n" >/dev/null || die "push $n 失败"
   pushed=$((pushed+1))
 done
 

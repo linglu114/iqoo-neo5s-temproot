@@ -31,7 +31,8 @@ pkill -9 zygiskd 2>/dev/null
 pkill -9 zn-daemon 2>/dev/null
 pkill -9 zn-nsdaemon 2>/dev/null
 rm -f /data/adb/zygisksu/znctx /data/adb/zygisksu/modules_info
-runcon u:r:system_server:s0 sh -c 'cd /data/adb/modules/zygisksu && nohup sh ./post-fs-data.sh > /data/local/tmp/zn_a.log 2>&1 &'
+# setsid 必须：否则 daemon 与调用者同进程组，zygote 重启/崩溃清理时会把它一起杀掉
+runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisksu && exec sh ./post-fs-data.sh' > /data/local/tmp/zn_a.log 2>&1 < /dev/null &
 i=0
 while [ $i -lt 30 ]; do
   i=$((i+1))
