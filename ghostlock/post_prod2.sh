@@ -1,6 +1,9 @@
 #!/system/bin/sh
-# 段 A：打靶 → fixuts → KSU → zygiskd(daemon) → lspd → 等 system_server 稳定
-# 注意：这里不重启 Shizuku server —— 打靶后 framework 正在崩溃，starter 会因 cmd package 缺失失败并把系统拖崩（02:11 那次整机重启的元凶）
+# 段 A：打靶 → fixuts → KSU → zygiskd(daemon) → 等 nsdaemon 就绪 → setsid 延迟注入器 → kill zygote64
+# 关键顺序（docs/07 §4.6）：
+#   1) zygote 重启后的【第一次】fork（system_server 自己）时 zn-nsdaemon 还没就绪，specialize 被静默跳过
+#   2) 必须等 nsdaemon 起来，再由 lspd 注册 serial 顶掉 system_server → ss 二次重启 → 这次 specialize 成功
+#   3) kill zygote 会杀掉本 App，所以 sleep 60 + 起 lspd 放在 setsid 的 injector.sh 里继续跑
 LOG=/data/local/tmp/post_prod2.out
 exec > "$LOG" 2>&1
 cd /data/local/tmp || exit 9
@@ -21,7 +24,7 @@ echo "--- [2] KernelSU ---"
 echo "absmod_rc=$?"
 grep kernelsu /proc/modules
 
-echo "--- [3] zygiskd（必须 system_server 域；shell 域会被 zygote 域拒绝）---"
+echo "--- [3] zygiskd（必须 system_server 域；shell 域会被 zygote 域拒绝 accept）---"
 ZNCTL=/data/adb/ksu/bin/znctl
 [ -x "$ZNCTL" ] && $ZNCTL exp_hook disable >/dev/null 2>&1
 pkill -9 zygiskd 2>/dev/null
@@ -40,20 +43,27 @@ while [ $i -lt 30 ]; do
 done
 echo "zn_procs=$(ps -A | grep -c '[z]n-daemon')"
 
-echo "--- [4] 等框架稳定（60s；lspd 留到段 B 起，避免打靶后的崩溃期叠加）---"
-echo "ss_before=$(pidof system_server)"
-sleep 60
-echo "ss_after=$(pidof system_server)"
-echo "zygote64=$(pidof zygote64) zn=$(ps -A | grep -c '[z]n-daemon') lspd=$(pidof lspd)"
-SS=$(pidof system_server)
-if [ -n "$SS" ]; then
-  echo "ss_libzygisk=$(grep -c libzygisk /proc/$SS/maps 2>/dev/null)"
-  echo "ss_vector=$(grep -c vector /proc/$SS/maps 2>/dev/null)"
-fi
+echo "--- [4] 等 zn-nsdaemon 就绪（specialize 的前提）---"
+i=0
+NSN=0
+while [ $i -lt 90 ]; do
+  i=$((i+1))
+  NSN=$(ps -A | grep -c '[z]n-nsdaemon')
+  if [ "$NSN" -ge 1 ]; then
+    echo "nsdaemon ready after ${i}s (n=$NSN)"
+    break
+  fi
+  sleep 1
+done
+echo "nsdaemon_n=$(ps -A | grep -c '[z]n-nsdaemon')"
 
-if [ "$(ps -A | grep -c '[z]n-daemon')" -gt 0 ]; then
-  echo "READY_FOR_B=1  （点段 B：重启 zygote）"
-else
-  echo "READY_FOR_B=0  （zn-daemon 不在，重跑段 A）"
-fi
-echo "=== POST-A DONE $(date) ==="
+echo "--- [5] 起延迟注入器（setsid，脱离本进程；kill zygote 后继续）---"
+setsid sh /data/local/tmp/injector.sh > /data/local/tmp/injector.out 2>&1 &
+echo "injector_started=$! $(date)"
+
+echo "--- [6] kill zygote64（本 App 会退出，属正常）---"
+ZYS=$(pidof zygote64)
+echo "killing zygote64=[$ZYS]"
+for p in $ZYS; do kill -9 "$p" 2>/dev/null && echo "killed $p"; done
+
+echo "=== POST-A DONE $(date)（App 已退出，注入器继续跑）==="

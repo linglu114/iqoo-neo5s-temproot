@@ -19,13 +19,13 @@ public class Pipeline {
 
     private static final String[] NAMES = {
             "perfips", "pr", "absmod", "kernelsu_prod.ko", "fixuts_dev.ko",
-            "post.sh", "killz.sh", "chk3.sh", "ctrl.txt"
+            "post.sh", "injector.sh", "chk3.sh", "ctrl.txt"
     };
     private static final String CP_LIST =
-            "perfips pr absmod kernelsu_prod.ko fixuts_dev.ko post.sh killz.sh chk3.sh ctrl.txt";
+            "perfips pr absmod kernelsu_prod.ko fixuts_dev.ko post.sh injector.sh chk3.sh ctrl.txt";
     private static final String CHMOD_LIST =
             "/data/local/tmp/perfips /data/local/tmp/pr /data/local/tmp/absmod " +
-            "/data/local/tmp/post.sh /data/local/tmp/killz.sh /data/local/tmp/chk3.sh";
+            "/data/local/tmp/post.sh /data/local/tmp/injector.sh /data/local/tmp/chk3.sh";
 
     private static final long TEXT = 0xffffffc010080000L;
     private static final long ETEXT = 0xffffffc0115a0000L;
@@ -73,81 +73,56 @@ public class Pipeline {
                     " hammer hijack shape2 sen victim shell ph2=0 ncopy5 shots=25 maxr=8 nph=7 rounds=200 wcpu=6 mcpu=0 kids post=/data/local/tmp/post.sh");
             log(tail(out, 2500));
 
-            log("[5/5] 等待段 A 收尾（KSU + zygiskd + lspd 就绪，不杀 zygote）");
-            boolean sawKsu = false;
+            log("[5/5] 段 A 收尾：等 nsdaemon 就绪 → injector 接管 → kill zygote64");
+            log("      注意：kill zygote 的瞬间本 App 会被系统杀掉，这是设计行为。");
+            log("      重开后点「4. 段 B」即可自检（injector 在后台继续跑约 2 分钟）");
             String last = "";
             for (int i = 1; i <= 120 && !aborted; i++) {
-                String st = sh("tail -60 /data/local/tmp/post_prod2.out 2>/dev/null; echo __END__");
-                if (st.contains("init_module OK") || st.matches("(?s).*\\bkernelsu\\b.*")) sawKsu = true;
+                String st = sh("tail -40 /data/local/tmp/post_prod2.out 2>/dev/null; echo __END__");
                 if (i % 5 == 0) {
-                    String t = tail(st.replace("__END__", "").trim(), 500);
+                    String t = tail(st.replace("__END__", "").trim(), 600);
                     if (!t.equals(last)) { log("[等待 " + (i * 4) + "s]\n" + t); last = t; }
                 }
-                if (st.contains("POST-A DONE")) break;
+                if (st.contains("POST-A DONE") || st.contains("killing zygote64")) break;
                 sleep(4000);
             }
-            log("KSU_LOADED=" + sawKsu);
-            String tailOut = sh("tail -12 /data/local/tmp/post_prod2.out 2>/dev/null");
-            log(tailOut);
-            if (tailOut.contains("READY_FOR_B=1")) {
-                log("=== 段 A 完成且就绪。本 App 未被重启，直接点「4. 段 B」重启 zygote ===");
-            } else {
-                log("=== 段 A 结束但未就绪（READY_FOR_B 不为 1）：先看上面的 lspd 输出，必要时重跑段 A ===");
-            }
+            log("=== 段 A 已发出 kill zygote64。本 App 若还在，说明 zygote 还没被杀；重开后点「4. 段 B」自检 ===");
             log("=== 段 A 用时 " + ((System.currentTimeMillis() - t0) / 1000) + "s ===");
         } catch (Throwable t) {
             log("FATAL " + t);
         }
     }
 
-    // ================= 段 B =================
+    // ================= 段 B（自检，只读）=================
     public void runBAsync() {
         new Thread(this::runB, "ne5s-stageB").start();
     }
 
     private void runB() {
         try {
-            log("=== 段 B：重启 zygote64（本 App 与 system_server 会一起重建，属正常）===");
-            prep();
-            log(rootExec("cat /data/local/tmp/killz.out 2>/dev/null"));
-            String out = rootExec("sh /data/local/tmp/killz.sh 2>&1");
-            log(tail(out, 900));
-            log("=== 段 B 已发出。若 App 还在：等 30 秒后点「5. 段 C」自检；App 已退出则重开再点 ===");
-        } catch (Throwable t) {
-            log("[段 B] " + t);
-        }
-    }
-
-    // ================= 段 C =================
-    public void runCAsync() {
-        new Thread(this::runC, "ne5s-stageC").start();
-    }
-
-    private void runC() {
-        try {
-            log("=== 段 C：自检（Vector 是否真的注入 system_server）===");
+            log("=== 段 B：自检（Vector 是否真的注入 system_server）===");
             prep();
             String out = rootExec("sh /data/local/tmp/chk3.sh 2>&1");
             String dump = rootExec("cat /data/local/tmp/chk3.out 2>/dev/null");
             if (dump == null || dump.trim().isEmpty()) dump = out;
             log(dump);
 
-            int zg = num(dump, "libzygisk_in_zygote64=");
-            int ss = num(dump, "libzygisk_in_ss=");
-            int vec = num(dump, "vector_in_ss=");
-            int lp = num(dump, "lspd=");
+            int ssSo = num(dump, "ss_so=");
+            int ssZ  = num(dump, "ss_libz=");
+            int zySo = num(dump, "zy_so=");
+            int zyZ  = num(dump, "zy_libz=");
+            int lp   = num(dump, "lspd=");
             log("---------------- 判定 ----------------");
-            log("zygote64 libzygisk=" + zg + " | ss libzygisk=" + ss + " | ss vector=" + vec + " | lspd=" + lp);
-            if (zg >= 1 && vec >= 1) {
-                log("✅ 成功：zygisk 已注入 zygote，Vector 已注入 system_server");
-            } else if (zg <= 0) {
-                log("❌ zygote64 里没有 libzygisk —— 说明段 B 执行时 zygiskd 还没 ready。");
-                log("   处理：再点一次「4. 段 B」重试（可反复），仍失败则回段 A 重来。");
-            } else if (vec <= 0) {
-                log("⚠ zygote 有 libzygisk，但 system_server 没有 vector —— lspd 没在 system_server 之前注册 serial。");
-                log("   处理：回段 A 重跑（段 A 会先起 lspd 再等就绪），然后段 B。");
+            log("ss_so=" + ssSo + " ss_libz=" + ssZ + " | zy_so=" + zySo + " zy_libz=" + zyZ + " | lspd=" + lp);
+            log("（判据：ss_so 是 system_server 里 zygisk_vector 模块 so 的段数，>=3 才算注入成功）");
+            if (ssSo >= 3) {
+                log("✅ 成功：system_server 已加载 zygisk_vector 模块 so（" + ssSo + " 段），Vector 框架生效");
+            } else if (zySo >= 3) {
+                log("⚠ zygote 有模块 so（" + zySo + " 段）但 system_server 没有 —— injector 里的 lspd 没能把 ss 顶掉重启。");
+                log("   处理：重跑段 A（injector 会再试一轮），成功后 injector.out 会有 INJECT_OK。");
             } else {
-                log("⚠ 状态不完整，看上面明细。");
+                log("❌ zygote 里都没有模块 so —— zygote 没加载 libzygisk。");
+                log("   处理：重跑段 A；重点看 post_prod2.out 的 nsdaemon ready 与 zygiskd ready 两行。");
             }
         } catch (Throwable t) {
             log("FATAL " + t);
@@ -173,7 +148,7 @@ public class Pipeline {
         log(sh("for f in " + CP_LIST + "; do cp -f \"" + ext + "/$f\" /data/local/tmp/$f; done; " +
                 "chmod 755 " + CHMOD_LIST + "; " +
                 "ls -l /data/local/tmp/perfips /data/local/tmp/pr /data/local/tmp/absmod " +
-                "/data/local/tmp/kernelsu_prod.ko /data/local/tmp/post.sh /data/local/tmp/killz.sh /data/local/tmp/chk3.sh 2>&1"));
+                "/data/local/tmp/kernelsu_prod.ko /data/local/tmp/post.sh /data/local/tmp/injector.sh /data/local/tmp/chk3.sh 2>&1"));
     }
 
     // ---------- assets ----------

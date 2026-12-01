@@ -1,7 +1,6 @@
 package com.ne5s.toolbox;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -36,19 +35,15 @@ public class MainActivity extends Activity {
         btn2.setAllCaps(false);
 
         Button btn3 = new Button(this);
-        btn3.setText("3. 段 A：打靶 + KSU + lspd（不重启）");
+        btn3.setText("3. 段 A：打靶 → KSU → zygiskd → 重启 zygote（App 会退出）");
         btn3.setAllCaps(false);
 
         Button btn4 = new Button(this);
-        btn4.setText("4. 段 B：重启 zygote（App 会退出）");
+        btn4.setText("4. 段 B：自检（Vector 是否注入）");
         btn4.setAllCaps(false);
 
-        Button btn5 = new Button(this);
-        btn5.setText("5. 段 C：自检（Vector 是否注入）");
-        btn5.setAllCaps(false);
-
         Button btnClear = new Button(this);
-        btnClear.setText("6. 清空日志");
+        btnClear.setText("5. 清空日志");
         btnClear.setAllCaps(false);
 
         logView = new TextView(this);
@@ -63,7 +58,6 @@ public class MainActivity extends Activity {
         root.addView(btn2);
         root.addView(btn3);
         root.addView(btn4);
-        root.addView(btn5);
         root.addView(btnClear);
         root.addView(sv, new LinearLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -102,21 +96,8 @@ public class MainActivity extends Activity {
         btn4.setOnClickListener(v -> {
             scrollToBottom(150);
             if (!ShizukuExec.ready()) { append("[pipe] Shizuku 未连接"); return; }
-            new AlertDialog.Builder(this)
-                    .setTitle("段 B：重启 zygote64？")
-                    .setMessage("所有应用（含本 App）会瞬间退出并重建，约 20-40 秒，属正常。\n\n前置：段 A 已跑完，且 post_prod2.out 里有 READY_FOR_B=1。")
-                    .setPositiveButton("执行", (d, w) -> {
-                        btn4.setEnabled(false);
-                        new Pipeline(this, this::append).runBAsync();
-                    })
-                    .setNegativeButton("取消", null)
-                    .show();
-        });
-        btn5.setOnClickListener(v -> {
-            scrollToBottom(150);
-            if (!ShizukuExec.ready()) { append("[pipe] Shizuku 未连接"); return; }
-            btn5.setEnabled(false);
-            new Pipeline(this, this::append).runCAsync();
+            btn4.setEnabled(false);
+            new Pipeline(this, this::append).runBAsync();
         });
         btnClear.setOnClickListener(v -> {
             logView.setText("");
