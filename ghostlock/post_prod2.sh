@@ -4,11 +4,20 @@
 #   1) zygote 重启后的【第一次】fork（system_server 自己）时 zn-nsdaemon 还没就绪，specialize 被静默跳过
 #   2) 必须等 nsdaemon 起来，再由 lspd 注册 serial 顶掉 system_server → ss 二次重启 → 这次 specialize 成功
 #   3) kill zygote 会杀掉本 App，所以 sleep 60 + 起 lspd 放在 setsid 的 injector.sh 里继续跑
+# ★ 启动标记（2026-12-02 加固）：pr 打印 [DONE] 后 exec 本脚本，历史上出现过
+#   「post_prod2.out 完全不存在」的卡死。以下三行让我们事后两分法定位：
+#     marker 在 / out 在   -> 脚本启动且重定向成功
+#     marker 在 / out 不在 -> exec 重定向失败（SELinux 域或文件系统问题）
+#     marker 不在          -> 脚本压根没被 pr 启动（post 交接失败）
+MARK=/data/local/tmp/post_started
 LOG=/data/local/tmp/post_prod2.out
+: > "$MARK" 2>/dev/null
+: > "$LOG" 2>/dev/null
 exec > "$LOG" 2>&1
 cd /data/local/tmp || exit 9
 echo "cwd=$(pwd)"
 echo "=== POST-A start $(date) ==="
+echo "marker=$MARK log=$LOG who=$(id -u) ctx=$(cat /proc/self/attr/current 2>/dev/null)"
 echo "enforce_before=$(getenforce)"
 echo 0 > /proc/sys/kernel/kptr_restrict 2>/dev/null
 echo "kptr_restrict=$(cat /proc/sys/kernel/kptr_restrict 2>/dev/null)"

@@ -102,22 +102,55 @@ public class Pipeline {
                     fo.write(bootId.getBytes("UTF-8"));
                 }
             } catch (Throwable ignored) {}
-            String out = sh("timeout 900 /data/local/tmp/pr " + slide +
-                    " hammer hijack shape2 sen victim shell ph2=0 ncopy5 shots=25 maxr=8 nph=7 rounds=200 wcpu=6 mcpu=0 kids post=/data/local/tmp/post.sh");
-            log(tail(out, 2500));
-
-            log("[5/5] 段 A 收尾：等 nsdaemon 就绪 → injector 接管 → kill zygote64");
-            log("      注意：kill zygote 的瞬间本 App 会被系统杀掉，这是设计行为。");
-            log("      重开后点「4. 段 B」即可自检（injector 在后台继续跑约 2 分钟）");
-            String last = "";
-            for (int i = 1; i <= 120 && !aborted; i++) {
-                String st = sh("tail -40 /data/local/tmp/post_prod2.out 2>/dev/null; echo __END__");
-                if (i % 5 == 0) {
-                    String t = tail(st.replace("__END__", "").trim(), 600);
-                    if (!t.equals(last)) { log("[等待 " + (i * 4) + "s]\n" + t); last = t; }
+            // ★ 2026-12-02 改动：pr 改成【后台启动】。
+            // 旧版 sh("timeout 900 pr ...") 是同步阻塞（ShizukuExec 里 waitFor），
+            // pr 一旦在链内部卡住，App 就永久停在 [4/5]，UI 上看起来就是「卡死」，
+            // 而且 109 行往后的 [5/5] 轮询永远跑不到。改成后台 + 主动轮询后：
+            //   - App 每 5s 自己查状态，能在 UI 上实时反馈；
+            //   - watchdog 每 2s 落一行 tick.log，即使 App 被杀也留证据。
+            log("[4/5] 后台启动 pr（不再阻塞等待）");
+            try {
+                try (java.io.FileOutputStream fo = new java.io.FileOutputStream(bootFile)) {
+                    fo.write(bootId.getBytes("UTF-8"));
                 }
-                if (st.contains("POST-A DONE") || st.contains("killing zygote64")) break;
-                sleep(4000);
+            } catch (Throwable ignored) {}
+            String launch = sh("cd /data/local/tmp && rm -f /data/local/tmp/tick.log /data/local/tmp/post_started" +
+                    " && nohup setsid /data/local/tmp/pr " + slide +
+                    " hammer hijack shape2 sen victim shell ph2=0 ncopy5 shots=25 maxr=8 nph=7 rounds=200 wcpu=6 mcpu=0 kids post=/data/local/tmp/post.sh" +
+                    " >/dev/null 2>&1 </dev/null & echo pr_pid=$!");
+            log("      " + launch.trim());
+            // watchdog：每 2s 一行，最多 15 分钟。pr=存活 / ksu=模块数 / mark=post.sh 启动标记 / out=post 输出字节
+            sh("nohup setsid /system/bin/sh -c 'for i in $(seq 1 450); do echo \"$(date +%T) pr=$(pidof pr) ksu=$(grep -c kernelsu /proc/modules) mark=$(test -f /data/local/tmp/post_started && echo 1 || echo 0) out=$(wc -c < /data/local/tmp/post_prod2.out 2>/dev/null || echo -)\" >> /data/local/tmp/tick.log; sleep 2; done' >/dev/null 2>&1 </dev/null & echo wd=$!");
+
+            log("[5/5] 轮询：pr 是否存活 / KSU 是否加载 / post.sh 是否启动");
+            log("      注意：kill zygote 的瞬间本 App 会被系统杀掉，这是设计行为。");
+            String lastTail = "";
+            int waited = 0;
+            while (!aborted && waited < 900) {
+                sleep(5000);
+                waited += 5;
+                String outTail = sh("tail -20 /data/local/tmp/post_prod2.out 2>/dev/null");
+                String st = sh("echo __PR__; pidof pr || true; echo __KSU__; grep -c kernelsu /proc/modules; echo __END__");
+                String prPid = between(st, "__PR__", "__KSU__").trim();
+                int ksu = toInt(between(st, "__KSU__", "__END__").trim());
+                if (!outTail.isEmpty() && !outTail.equals(lastTail)) {
+                    lastTail = outTail;
+                    log("[等待 " + waited + "s]\n" + tail(outTail, 1500));
+                } else if (waited % 30 == 0) {
+                    log("[等待 " + waited + "s] pr=" + (prPid.isEmpty() ? "已退出" : prPid) + " ksu=" + ksu + " tick=" + tail(sh("tail -3 /data/local/tmp/tick.log 2>/dev/null"), 300));
+                }
+                if (outTail.contains("POST-A DONE") || outTail.contains("killing zygote64")) break;
+                if (prPid.isEmpty() && ksu < 1 && waited >= 60) {
+                    log("❌ pr 进程已退出，但 KSU 没有加载（/proc/modules 无 kernelsu）。");
+                    log("   ⇒ 打靶链在「拿到 uid=0 → 执行 post.sh」这一步断了。");
+                    log("   看 /data/local/tmp/post_started 是否存在，以及 /data/local/tmp/tick.log 的最后一秒。");
+                    break;
+                }
+                if (prPid.isEmpty() && outTail.contains("[DONE]")) {
+                    log("⚠ pr 已打印 [DONE] 但 post.sh 没有产出（post_started 不存在或 post_prod2.out 为空）");
+                    log("   ⇒ 卡点在 pr 的 post 交接处，已加 marker 供下次两分法定位。");
+                    break;
+                }
             }
             log("=== 段 A 已发出 kill zygote64。本 App 若还在，说明 zygote 还没被杀；重开后点「4. 段 B」自检 ===");
             log("=== 段 A 用时 " + ((System.currentTimeMillis() - t0) / 1000) + "s ===");
@@ -369,6 +402,27 @@ public class Pipeline {
     private static String tail(String s, int n) {
         if (s == null) return "";
         return s.length() <= n ? s : s.substring(s.length() - n);
+    }
+
+    /** 取 marker 与 end 之间的文本，任一侧缺失返回空串。 */
+    private static String between(String s, String a, String b) {
+        if (s == null) return "";
+        int i = s.indexOf(a);
+        if (i < 0) return "";
+        i += a.length();
+        int j = s.indexOf(b, i);
+        return j < 0 ? "" : s.substring(i, j);
+    }
+
+    /** 宽容解析整数：取第一段连续数字，失败返回 0。 */
+    private static int toInt(String s) {
+        if (s == null) return 0;
+        int i = 0;
+        while (i < s.length() && !Character.isDigit(s.charAt(i))) i++;
+        int j = i;
+        while (j < s.length() && Character.isDigit(s.charAt(j))) j++;
+        if (j <= i) return 0;
+        try { return Integer.parseInt(s.substring(i, j)); } catch (Throwable t) { return 0; }
     }
 
     // ---------- slide ----------
