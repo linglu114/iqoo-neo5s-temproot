@@ -461,3 +461,67 @@ return -EINVAL;   /* 修完即退出，不常驻、不占模块槽 */
 | `su -c id` | `uid=0(root) ... CapEff 3fffffffff` |
 | logcat `:root:0` | `Using CollectorTypeCC GC` → `load cost: 660` → `System.exit called, status: 0`（不再 SIGABRT） |
 | 超级用户页 | 列出全部已安装 App（百度 / 哔哩哔哩 / 部落冲突 …），点进 App Profile 可打开「超级用户」开关 |
+
+### 9.6 ★ su 授权模型：shell 域免授权（Toolbox 架构的基础）
+
+**结论先行**：**首次提权、每次开机提权，都不需要管理器手动授权，也不会弹窗。**
+我们的链路是 `Toolbox(App) → Shizuku UserService(uid 2000) → su -c`，请求 su 的
+进程 uid 恒为 **2000（shell）**，而 KernelSU-Next 对 shell 有硬编码短路。
+
+**源码依据**（WSL `/home/builder/ksunext`，即 v3.4.2 现用源码树）：
+
+```c
+/* kernel/core/init.c:104-108 */
+bool allow_shell = true;                  // CONFIG_KSU_DEBUG 与普通分支都是 true
+module_param(allow_shell, bool, 0);       // 加载时不传参也默认 true
+/* kernel/core/init.c:160 */
+if (allow_shell) pr_alert("shell is allowed at init!");
+```
+
+```c
+/* kernel/policy/allowlist.c:261   __ksu_is_allow_uid() */
+if (forbid_system_uid(uid)) return false;
+if (unlikely(is_uid_manager(uid))) return true;              // 管理器自己永远放行
+if (unlikely(allow_shell) && uid == SHELL_UID) return true;  // ★ shell 直接放行，不查 allow_list
+... 之后才查 allow_list / 计数 / 回调 ...
+```
+
+```c
+/* kernel/policy/allowlist.c:349   ksu_get_root_profile() */
+if (unlikely(allow_shell && uid == SHELL_UID)) goto use_default;   // shell 拿默认 root profile
+```
+
+即：**`allow_shell && uid == SHELL_UID` 的请求在进入 allowlist 判定之前就返回 true**，
+既不写 `/data/adb/ksu/allowlist`，也不走管理器弹窗通道。
+
+**实测对照**（v61/v62 至今全部一致）：
+
+| 调用方 | uid | 结果 |
+|---|---|---|
+| UserService（shell 域）`su -c id` | 2000 | 直接 `uid=0(root)`，无弹窗，管理器「超级用户」列表仍为 0 |
+| 若 Toolbox 自己在 App 域 exec su | 103xx | 会弹「要允许 Neo5S Toolbox 使用超级用户吗」，等待用户点按 |
+
+**三个前提（缺一不可）**
+
+1. **su 请求必须来自 shell 域**。这是架构约束：Toolbox 只负责发指令，
+   所有 root 操作一律交给 UserService（`u:r:shell:s0`）执行。
+   ⇒ **刻意不给 Toolbox 申请 App 域 root**，既是安全边界，也避免在管理器里留下授权记录。
+2. **`allow_shell=1`**。默认已是 true，加载时仍显式传 `allow_shell=1`，
+   防止被其它模块参数或后续补丁改掉。
+3. **`/system/bin/su` 可达**。由 sucompat 把 execve 重定向到 `/data/adb/ksud`，
+   这也是为什么设备上没有真正的 `su` 二进制、`su -c id` 却能用。
+
+**什么时候才真的需要管理器授权**
+
+- Toolbox 自己在 App 域直接 `Runtime.exec("su")`（应避免）；
+- 给第三方 App 授权 root（走管理器 UI 或写 allowlist）；
+- 有人把 `allow_shell` 改成 0（shell 也退化成需要 allowlist）。
+
+**附带修正一个旧误判**：§9.2 之后曾把「超级用户页为空 / 转圈」归因为 `u:r:ksu:s0`
+上下文缺失。真实原因是 **我们的 su 请求根本没进 allowlist**——shell 走短路，
+管理器自然没有可展示的记录。列表为空 ≠ 授权失败，判据应改为
+`su -c id` 是否返回 `uid=0` 且 `CapEff=3fffffffff`。
+
+**对 App 设计的硬约束**：状态机里「S2 有 root」的探测（§docs/07）必须
+**经 UserService 执行 `su -c id`**，不能在 Activity 里直接调 su；否则每次首次提权
+都要多一次人工点按，且管理器会多出一条授权记录。
