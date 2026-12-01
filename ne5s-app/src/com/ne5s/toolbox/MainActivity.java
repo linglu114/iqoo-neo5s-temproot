@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
         btn1.setAllCaps(false);
 
         Button btn2 = new Button(this);
-        btn2.setText("2. 执行 id（自检）");
+        btn2.setText("2. 环境自检（Shizuku / KSU / Vector）");
         btn2.setAllCaps(false);
 
         Button btn3 = new Button(this);
@@ -85,7 +85,13 @@ public class MainActivity extends Activity {
         btn1.setOnClickListener(v -> { scrollToBottom(150); check(); });
         btn2.setOnClickListener(v -> {
             scrollToBottom(150);
-            new Thread(() -> append(ShizukuExec.run("id; getenforce; uname -s"))).start();
+            if (!ShizukuExec.ready()) { append("[self] Shizuku 未连接：先点 1 或重启 Shizuku server"); return; }
+            new Thread(() -> {
+                append("=== 环境自检 ===");
+                append(ShizukuExec.run("id; getenforce; uname -s; echo ksu=$(grep -c kernelsu /proc/modules)"));
+                append(ShizukuExec.run("echo ss=$(pidof system_server) zy=$(pidof zygote64) lspd=$(pidof lspd)"));
+                append(ShizukuExec.run("SS=$(pidof system_server); [ -n \"$SS\" ] && echo ss_so=$(grep -c zygisk_vector/zygisk /proc/$SS/maps) ss_libz=$(grep -c libzygisk /proc/$SS/maps)"));
+            }).start();
         });
         btn3.setOnClickListener(v -> {
             scrollToBottom(150);
