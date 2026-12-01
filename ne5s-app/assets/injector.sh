@@ -34,6 +34,17 @@ if [ "$NSN" -lt 1 ]; then
 fi
 
 echo "--- 起 lspd（system_server 域 / 绝对路径 / late-inject 关）---"
+# 必须先清掉旧实例：两个 lspd 会抢 dex2oat 的 LocalServerSocket，
+# 后起的那个报 IOException: Address already in use -> Dex2oat wrapper daemon crashed，
+# 管理器首页就会显示「Dex 优化器包装 已崩溃 / 系统框架 未注入」。
+# 注意：不能写 pkill -9 lspd —— lspd 的 comm 是 main（--nice-name 只改 argv/进程名显示，
+# 不改 /proc/pid/comm），pkill 按 comm 匹配所以一个都杀不掉。必须用 pidof + kill。
+OLDPID=$(pidof lspd)
+if [ -n "$OLDPID" ]; then
+  echo "  kill old lspd [$OLDPID]"
+  for p in $OLDPID; do kill -9 "$p" 2>/dev/null; done
+  sleep 3
+fi
 # setsid 必须：lspd 若与调用者同进程组，zygote 重启时的 processgroup 清理会把它一起带走
 runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/dev/null 2>&1 < /dev/null &
 echo "lspd_launched=$(date)"
