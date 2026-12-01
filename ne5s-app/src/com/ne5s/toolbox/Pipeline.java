@@ -53,6 +53,9 @@ public class Pipeline {
         try {
             try { new File(act.getExternalFilesDir(null), "pipeline.log").delete(); } catch (Throwable ignored) {}
             log("=== 段 A 开始（打靶 → KSU → zygiskd → lspd，不重启 zygote）===");
+            // 先清掉上一次的自检结果，避免段 B 读到旧数据
+            File stale = new File(act.getExternalFilesDir(null), "inject_result.txt");
+            if (stale.exists() && !stale.delete()) log("[warn] 旧 inject_result.txt 删不掉");
             prep();
 
             log("[2/5] perfips 采样（约 1-2 分钟）");
@@ -100,10 +103,20 @@ public class Pipeline {
 
     private void runB() {
         try {
-            log("=== 段 B：自检（Vector 是否真的注入 system_server）===");
-            prep();
-            // chk3.sh 只写 stdout、不落文件；/data/local/tmp/chk3.out 是历史残留，绝不能当本次结果
-            String dump = rootExec("sh /data/local/tmp/chk3.sh 2>&1");
+            log("=== 段 B：自检（读 injector 落盘的结果；不需要 Shizuku、不需要 App 拿 root）===");
+            // injector 是 setsid 脱离 App 的进程，本身在 shell 域、能用 su。
+            // 它在注入流程结束后用 root 跑 chk3.sh，把 key=value 写到 App 的 external files 目录，
+            // 段 B 只读这个文件 —— 彻底摆脱「kill zygote 顺带杀掉 shizuku_server」的死结。
+            File res = new File(act.getExternalFilesDir(null), "inject_result.txt");
+            if (!res.exists()) {
+                log("⏳ 结果文件还不存在：files/inject_result.txt");
+                log("   injector 在段 A 里 setsid 跑，要等 60s + 注入轮询，通常段 A 结束后 1–2 分钟才写盘。");
+                log("   超过 3 分钟仍没有，说明 injector 没跑完（看 injector.out，需 adb/root）。");
+                return;
+            }
+            long age = (System.currentTimeMillis() - res.lastModified()) / 1000;
+            String dump = readText(res);
+            log("[file] inject_result.txt (" + dump.length() + " B, " + age + "s ago)");
             log(dump);
 
             int ssSo = num(dump, "ss_so=");
@@ -126,6 +139,16 @@ public class Pipeline {
         } catch (Throwable t) {
             log("FATAL " + t);
         }
+    }
+
+    /** 读 UTF-8 文本（injector 落盘的结果文件） */
+    private static String readText(File f) throws Exception {
+        byte[] buf = new byte[(int) Math.min(f.length() + 16, 1 << 20)];
+        int n = 0, r;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
+        }
+        return new String(buf, 0, n, "UTF-8");
     }
 
     private static int num(String s, String key) {
@@ -182,6 +205,42 @@ public class Pipeline {
         int uid = ShizukuExec.serverUid();
         if (uid == 0) return sh(cmd);
         return sh("su -c '" + cmd + "'");
+    }
+
+    /**
+     * 直接在本进程里 fork su，完全不经过 Shizuku。
+     * 依赖 KSU 的 sucompat（/system/bin/su → /data/adb/ksud）：
+     *   - 首次会弹 KSU 授权框，用户点「允许」后写入 allowlist，之后不再问；
+     *   - App 自己不需要 Shizuku server 活着，这正是 kill zygote 之后唯一还能用的 root 通道。
+     */
+    private String suDirect(String cmd, int timeoutSec) {
+        Process p = null;
+        try {
+            // 必须用绝对路径：/system/bin/su 这个文件并不存在，
+            // KSU 的 sucompat 是在 execve 钩子里把 "/system/bin/su" 改写成 /data/adb/ksud。
+            // 若传裸 "su"，libc 会先按 PATH 逐个 stat，找不到就直接 ENOENT，根本进不到 execve 钩子。
+            ProcessBuilder pb = new ProcessBuilder("/system/bin/su", "-c", cmd);
+            pb.redirectErrorStream(true);
+            p = pb.start();
+            final Process fp = p;
+            final java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            Thread rd = new Thread(() -> {
+                try (InputStream in = fp.getInputStream()) {
+                    byte[] b = new byte[8192];
+                    int n;
+                    while ((n = in.read(b)) > 0) bos.write(b, 0, n);
+                } catch (Throwable ignored) {}
+            }, "ne5s-su-rd");
+            rd.setDaemon(true);
+            rd.start();
+            boolean done = p.waitFor(timeoutSec, java.util.concurrent.TimeUnit.SECONDS);
+            if (!done) { p.destroy(); return "[su] 超时 " + timeoutSec + "s（授权框可能没点）"; }
+            rd.join(3000);
+            return bos.toString("UTF-8") + "\n[rc=" + p.exitValue() + "]";
+        } catch (Throwable t) {
+            if (p != null) p.destroy();
+            return "[su] 失败: " + t;
+        }
     }
 
     private void log(String s) {

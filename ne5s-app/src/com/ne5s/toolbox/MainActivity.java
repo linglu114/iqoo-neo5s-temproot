@@ -95,11 +95,7 @@ public class MainActivity extends Activity {
         });
         btn4.setOnClickListener(v -> {
             scrollToBottom(150);
-            if (!ShizukuExec.ready()) {
-                append("[pipe] Shizuku 未连接 —— 段 A 的 kill zygote 把它一起杀了（正常现象）。");
-                append("   处理：打开 Shizuku 管理器点「启动」→ 回来点「1. 检查 Shizuku」重连 → 再点本按钮。");
-                return;
-            }
+            // 段 B 不需要 Shizuku：直接 fork su（KSU 的 sucompat），首次弹授权框点「允许」即可
             btn4.setEnabled(false);
             new Pipeline(this, this::append).runBAsync();
         });
