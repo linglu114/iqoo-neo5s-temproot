@@ -43,7 +43,7 @@ dump=$(ash "cat $DEV_TMP/inject_result.txt 2>/dev/null" | tr -d '\r')
 printf '%s\n' "$dump" | sed 's/^/  /'
 
 # 解析判据（只认 maps 计数：zygisk 模块 so 段数）
-get() { printf '%s\n' "$dump" | sed -n "s/.*$1=([0-9][0-9]*).*/\1/p" | head -1; }
+get() { printf '%s\n' "$dump" | sed -n "s/.*$1=\([0-9][0-9]*\).*/\1/p" | head -1; }
 SS_SO=$(get ss_so);        SS_SO=${SS_SO:-0}
 SS_LIBZ=$(get ss_libz);    SS_LIBZ=${SS_LIBZ:-0}
 ZY_SO=$(get zy_so);        ZY_SO=${ZY_SO:-0}

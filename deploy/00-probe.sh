@@ -31,8 +31,8 @@ echo "su_uid=$(asu 'id -u' 2>/dev/null | tr -d '\r')"
 KSU_N=$(ash 'grep -c "^kernelsu " /proc/modules 2>/dev/null' | tr -d '\r')
 echo "ksu_loaded=${KSU_N:-0}"
 ash 'grep "^kernelsu " /proc/modules 2>/dev/null' | tr -d '\r' | sed 's/^/ksu_module=/'
-echo "modules=$(ash 'ls /data/adb/modules 2>/dev/null' | tr -d '\r' | paste -sd, -)"
-echo "modules_update=$(ash 'ls /data/adb/modules_update 2>/dev/null' | tr -d '\r' | paste -sd, -)"
+echo "modules=$(ash 'ls /data/adb/modules 2>/dev/null' | tr -d '\r' | tr '\n' ',' | sed 's/,$//')"
+echo "modules_update=$(ash 'ls /data/adb/modules_update 2>/dev/null' | tr -d '\r' | tr '\n' ',' | sed 's/,$//')"
 
 hr
 say "Shizuku（只有 App 方案才需要）"

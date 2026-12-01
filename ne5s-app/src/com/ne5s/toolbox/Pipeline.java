@@ -139,7 +139,16 @@ public class Pipeline {
                 } else if (waited % 30 == 0) {
                     log("[等待 " + waited + "s] pr=" + (prPid.isEmpty() ? "已退出" : prPid) + " ksu=" + ksu + " tick=" + tail(sh("tail -3 /data/local/tmp/tick.log 2>/dev/null"), 300));
                 }
-                if (outTail.contains("POST-A DONE") || outTail.contains("killing zygote64")) break;
+                if (outTail.contains("POST-A DONE")) {
+                    log("[5/5] post.sh 已输出 POST-A DONE（zn-daemon 已 detach 到 init）");
+                    log("      由本 App 走 Shizuku(shell 域) 启动 injector —— kill zygote 由 injector 执行");
+                    log("      " + sh("nohup setsid sh /data/local/tmp/injector.sh > /data/local/tmp/injector.out 2>&1 </dev/null & echo inj_pid=$!").trim());
+                    sleep(3000);
+                    log("      injector 进程数=" + sh("ps -A | grep -c '[i]njector.sh'").trim());
+                    log("⚠ injector 会立刻 kill zygote64，本 App 马上退出，属正常。约 2 分钟后重开点「7. 段 B」");
+                    break;
+                }
+                if (outTail.contains("killing zygote64")) break; // 兼容旧版 post.sh
                 if (prPid.isEmpty() && ksu < 1 && waited >= 60) {
                     log("❌ pr 进程已退出，但 KSU 没有加载（/proc/modules 无 kernelsu）。");
                     log("   ⇒ 打靶链在「拿到 uid=0 → 执行 post.sh」这一步断了。");
@@ -152,7 +161,7 @@ public class Pipeline {
                     break;
                 }
             }
-            log("=== 段 A 已发出 kill zygote64。本 App 若还在，说明 zygote 还没被杀；重开后点「4. 段 B」自检 ===");
+            log("=== 段 A 结束。约 2 分钟后重开 App 点「7. 段 B」读 inject_result.txt 自检 ===");
             log("=== 段 A 用时 " + ((System.currentTimeMillis() - t0) / 1000) + "s ===");
         } catch (Throwable t) {
             log("FATAL " + t);

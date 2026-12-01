@@ -92,27 +92,27 @@ while [ $i -lt 30 ]; do
 done
 echo "zn_procs=$(ps -A | grep -c '[z]n-daemon')"
 
-echo "--- [4] 等 zn-nsdaemon 就绪（specialize 的前提）---"
+echo "--- [4] 等 zn-daemon 完全 detach（ppid=1）---"
+# 为什么不能只看「zygiskd ready」：06:44 那次 daemon 刚起 2 秒就 kill zygote，
+# 它还没 exec 完、还没被 init 收养，就被 libprocessgroup 按 uid 0 cgroup 连带杀掉。
+# 实测：daemon 稳定后 ppid=1、cgroup 在 5:memory:/apps，能活过 kill zygote（nsdaemon 正常出现）。
+# 也不要在这里等 nsdaemon —— 它只在 zygote 重启之后才由 daemon 拉起来，这里永远等不到。
 i=0
-NSN=0
-while [ $i -lt 90 ]; do
+ZN=
+ZPP=
+while [ $i -lt 40 ]; do
   i=$((i+1))
-  NSN=$(ps -A | grep -c '[z]n-nsdaemon')
-  if [ "$NSN" -ge 1 ]; then
-    echo "nsdaemon ready after ${i}s (n=$NSN)"
-    break
+  ZN=$(pidof zn-daemon | tr ' ' '\n' | tail -1)
+  if [ -n "$ZN" ]; then
+    ZPP=$(awk '{print $4}' /proc/$ZN/stat 2>/dev/null)
+    if [ "$ZPP" = "1" ]; then
+      echo "zn-daemon detached after ${i}s (pid=$ZN ppid=1)"
+      break
+    fi
   fi
   sleep 1
 done
-echo "nsdaemon_n=$(ps -A | grep -c '[z]n-nsdaemon')"
+echo "zn_daemon_pid=${ZN:-none} zn_daemon_ppid=${ZPP:-?}"
 
-echo "--- [5] 起延迟注入器（setsid，脱离本进程；kill zygote 后继续）---"
-setsid sh /data/local/tmp/injector.sh > /data/local/tmp/injector.out 2>&1 &
-echo "injector_started=$! $(date)"
-
-echo "--- [6] kill zygote64（本 App 会退出，属正常）---"
-ZYS=$(pidof zygote64)
-echo "killing zygote64=[$ZYS]"
-for p in $ZYS; do kill -9 "$p" 2>/dev/null && echo "killed $p"; done
-
-echo "=== POST-A DONE $(date)（App 已退出，注入器继续跑）==="
+echo "READY_FOR_B=1"
+echo "=== POST-A DONE $(date)（未 kill zygote；kill 与注入交给 shell 域的 injector.sh）==="
