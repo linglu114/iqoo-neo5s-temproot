@@ -1,0 +1,37 @@
+--------- beginning of main
+12-02 01:23:55.001 D/nativeloader(20753): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+--------- beginning of system
+12-02 01:23:55.038 I/DevicePolicyManager(11193): Finished calculating hasIncompatibleAccountsTask
+12-02 01:23:55.062 D/VectorCli(20753): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-02 01:23:55.062 D/VectorCli(20753): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-02 01:23:55.068 E/VectorCli(20753): No implementation found for long android.os.Trace.nativeGetEnabledTags() (tried Java_android_os_Trace_nativeGetEnabledTags and Java_android_os_Trace_nativeGetEnabledTags__) - is the library loaded, e.g. System.loadLibrary?
+12-02 01:23:55.068 E/VectorCli(20753): No implementation found for long android.os.Trace.nativeGetEnabledTags() (tried Java_android_os_Trace_nativeGetEnabledTags and Java_android_os_Trace_nativeGetEnabledTags__) - is the library loaded, e.g. System.loadLibrary?
+12-02 01:23:55.068 E/System  (20753): openDexFile load detect error
+12-02 01:23:55.068 E/System  (20753): java.lang.reflect.InvocationTargetException
+12-02 01:23:55.068 E/System  (20753): 	at java.lang.reflect.Method.invoke(Native Method)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.DexFile.openDexFile(DexFile.java:422)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.DexFile.<init>(DexFile.java:133)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.DexFile.<init>(DexFile.java:106)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.DexPathList.loadDexFile(DexPathList.java:438)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.DexPathList.makeDexElements(DexPathList.java:397)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.DexPathList.<init>(DexPathList.java:166)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.BaseDexClassLoader.<init>(BaseDexClassLoader.java:160)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.BaseDexClassLoader.<init>(BaseDexClassLoader.java:105)
+12-02 01:23:55.068 E/System  (20753): 	at dalvik.system.PathClassLoader.<init>(PathClassLoader.java:71)
+12-02 01:23:55.068 E/System  (20753): 	at java.lang.ClassLoader.createSystemClassLoader(ClassLoader.java:224)
+12-02 01:23:55.068 E/System  (20753): 	at java.lang.ClassLoader.-$$Nest$smcreateSystemClassLoader(Unknown Source:0)
+12-02 01:23:55.068 E/System  (20753): 	at java.lang.ClassLoader$SystemClassLoader.<clinit>(ClassLoader.java:183)
+12-02 01:23:55.068 E/System  (20753): 	at java.lang.ClassLoader.getSystemClassLoader(ClassLoader.java:1098)
+12-02 01:23:55.068 E/System  (20753): Caused by: java.lang.UnsatisfiedLinkError: No implementation found for long android.os.Trace.nativeGetEnabledTags() (tried Java_android_os_Trace_nativeGetEnabledTags and Java_android_os_Trace_nativeGetEnabledTags__) - is the library loaded, e.g. System.loadLibrary?
+12-02 01:23:55.068 E/System  (20753): 	at android.os.Trace.nativeGetEnabledTags(Native Method)
+12-02 01:23:55.068 E/System  (20753): 	at android.os.Trace.isTagEnabled(Trace.java:165)
+12-02 01:23:55.068 E/System  (20753): 	at android.os.Trace.endSection(Trace.java:466)
+12-02 01:23:55.068 E/System  (20753): 	at com.vivo.framework.securitydetect.DynamicLoadDetectManager.reportDexLoaded(DynamicLoadDetectManager.java:156)
+12-02 01:23:55.068 E/System  (20753): 	... 14 more
+12-02 01:23:55.077 I/VivoSystemFrameworkFactory(20753): Instance implClass com.vivo.VivoSystemFrameworkFactoryImpl
+12-02 01:23:55.081 I/DevicePolicyManager(11193): Finished calculating hasIncompatibleAccountsTask
+12-02 01:23:55.099 D/AndroidRuntime(20753): Calling main entry org.matrix.vector.daemon.Cli
+12-02 01:23:55.162 I/VectorCli(20753): System.exit called, status: 0
+12-02 01:23:55.162 I/AndroidRuntime(20753): VM exiting with result code 0.
+12-02 01:23:55.360 D/CompatibilityChangeReporter(20870): Compat change id reported: 171979766; UID 10171; state: ENABLED
+12-02 01:23:55.360 D/CompatibilityChangeReporter(20870): Compat change id reported: 242716250; UID 10171; state: DISABLED

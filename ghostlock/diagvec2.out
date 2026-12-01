@@ -1,0 +1,87 @@
+=== zn_a.log ===
+=== vec_a.log ===
+=== zygisksu dir ===
+total 53
+drwxr-xr-x 3 root root 3452 2026-12-02 01:09 .
+drwx------ 8 root root 3452 2026-12-02 01:10 ..
+-rw-r--r-- 1 root root   26 2026-12-02 00:42 .abort_msg
+-rw-r--r-- 1 root root   22 2026-12-02 01:09 .magic
+drwxr-xr-x 2 root root 3452 2026-12-02 00:47 bugreports.old
+-rw-r--r-- 1 root root    1 2026-12-02 00:47 experimental_hook
+-rw-r--r-- 1 root root    1 2026-12-01 20:07 memory_type
+-rw-rw-rw- 1 root root  113 2026-12-02 01:09 modules_info
+-rw-rw-rw- 1 root root  113 2026-12-02 00:23 modules_info.old
+-rw-r--r-- 1 root root  111 2026-12-01 20:15 modules_info.old2
+-rw-r--r-- 1 root root  112 2026-12-01 21:01 modules_info.old3
+-rw-r--r-- 1 root root  111 2026-12-01 22:08 modules_info.old4
+-rw-rw-rw- 1 root root   94 2026-12-02 01:09 znctx
+-rw-rw-rw- 1 root root   94 2026-12-02 00:23 znctx.old
+=== modules/zygisksu ===
+total 62
+drwxr-xr-x 6 root root 3452 2026-12-02 00:59 .
+drwxr-xr-x 5 root root 3452 2026-12-01 21:16 ..
+-rw-r--r-- 1 root root 2142 2026-12-01 20:06 action.sh
+drwxr-xr-x 2 root root 3452 2026-12-01 20:07 bin
+-rw-r--r-- 1 root root  229 2026-12-01 20:06 cleanup.sh
+-rw-r--r-- 1 root root   41 2026-12-01 20:06 emulated-soft-reboot.sh
+drwxr-xr-x 2 root root 3452 2026-12-01 20:07 lib
+drwxr-xr-x 2 root root 3452 2026-12-01 20:07 lib64
+-rw-r--r-- 1 root root   96 2026-12-01 20:06 machikado
+-rw-r--r-- 1 root root   96 2026-12-01 20:06 mazoku
+-rw-r--r-- 1 root root  279 2026-12-02 01:09 module.prop
+-rw-r--r-- 1 root root  211 2026-12-01 20:06 module.prop.orig
+-rw-r--r-- 1 root root  818 2026-12-01 20:06 post-fs-data.sh
+-rw-r--r-- 1 root root  304 2026-12-01 20:06 sepolicy.rule
+-rw-r--r-- 1 root root  317 2026-12-01 20:06 service.sh
+-rw-r--r-- 1 root root  219 2026-12-01 20:06 uninstall.sh
+drwxr-xr-x 3 root root 3452 2026-12-01 20:07 webroot
+=== modules/zygisk_vector ===
+total 6331
+drwxr-xr-x 5 root root     3452 2026-12-01 21:16 .
+drwxr-xr-x 5 root root     3452 2026-12-01 21:16 ..
+-rw-r--r-- 1 root root      198 2026-12-01 21:16 action.sh
+drwxr-xr-x 2 root shell    3452 2026-12-01 21:16 bin
+-rwxr--r-- 1 root root      676 2026-12-01 21:16 cli
+-rwxr--r-- 1 root root     1758 2026-12-01 21:16 daemon
+-rw-r--r-- 1 root root  3293384 2026-12-01 21:42 daemon.apk
+drwxr-xr-x 2 root root     3452 2026-12-01 21:16 framework
+-rw-r--r-- 1 root root  3140174 2026-12-01 21:16 manager.apk
+-rw-r--r-- 1 root root      302 2026-12-01 21:16 module.prop
+-rw-r--r-- 1 root root      459 2026-12-01 21:16 sepolicy.rule
+-rw-r--r-- 1 root root      254 2026-12-01 21:16 service.sh
+-rw-r--r-- 1 root root       22 2026-12-01 21:16 uninstall.sh
+drwxr-xr-x 2 root root     3452 2026-12-01 21:16 zygisk
+=== .magic ===
+3Plxxap0JIDDtA8XG0awjw
+=== dump-zn ===
+Modules: 0
+
+Found Services: 31
+
+Injected Processes: 0
+
+Injected Processes Connections: 0
+
+Dead Processes (Most Recent 10): 0
+=== znctl status full ===
+version_local:1.5.3-880-22a1bf5-release
+abi:arm64-v8a (primary), armeabi-v7a
+uname:5.4.281-qgki-g00caa393cdd5 aarch64
+android_sdk:34
+version:1.5.3-880-22a1bf5-release
+zygote_states:2
+zygote_state_0:1,0,15670,zygote,0,0
+zygote_state_1:1,1,15669,zygote_secondary,0,0
+inject_state:1
+root_status:✅KernelSU (33751)
+denylist_policy:0
+enforce_denylist:0
+memory_type:1
+linker:1
+hook_mode:0
+root_impl:3
+root_ver:33751
+modules64:1,zygisk_vector
+modules32:1,zygisk_vector
+modules_with_issue:0
+=== DONE2 ===

@@ -62,3 +62,21 @@ vec_home_final.png
 vec_status_after_patch.png
 ksu_home_v62check.png
 ui.xml
+
+# --- App 构建产物与资产二进制（可重建，方法见 docs/08-App构建.md）---
+ne5s-app/build/
+ne5s-app/assets/perfips
+ne5s-app/assets/pr
+ne5s-app/assets/absmod
+ne5s-app/assets/*.ko
+ne5s-app/inst.log
+ne5s-app/*.png
+
+# --- 截图：只保留关键证据，其余忽略 ---
+*.png
+!vec_ok.png
+!vec_status_fixed.png
+!vec_after_inject2.png
+!tb8.png
+!ui_s1.png
+

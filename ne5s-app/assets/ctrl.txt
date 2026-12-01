@@ -1,0 +1,9 @@
+ffffffc010084f00 100 el0_svc
+ffffffc0102c62fc 1ac el0_svc_common
+ffffffc0102fef28 2c __arm64_sys_getpid
+ffffffc0102fef80 44 __arm64_sys_getppid
+ffffffc0102ff648 1a4 __arm64_sys_newuname
+ffffffc010584138 1dc __arm64_sys_newfstat
+ffffffc010583b8c 130 vfs_statx
+ffffffc010591720 634 link_path_walk
+ffffffc010597b4c 30 __arm64_sys_getdents64
