@@ -25,17 +25,18 @@ public class Pipeline {
     // 需要投放 /data/local/tmp 的设备端资产（打靶链 + 首次部署要用的模块包）
     private static final String[] NAMES = {
             "perfips", "pr", "absmod", "kernelsu_prod.ko", "fixuts_dev.ko",
-            "post.sh", "injector.sh", "chk3.sh", "ctrl.txt",
+            "post.sh", "injector.sh", "chk3.sh", "probe.sh", "recover.sh", "ctrl.txt",
             "ksud", "meta-overlayfs.zip", "zygisknext.zip", "v21.zip",
             // 下面三个只用于「安装三件套」按钮，不投放进 /data/local/tmp
             "shizuku.apk", "ksu-manager.apk", "vector-manager.apk"
     };
     private static final String CP_LIST =
-            "perfips pr absmod kernelsu_prod.ko fixuts_dev.ko post.sh injector.sh chk3.sh ctrl.txt " +
+            "perfips pr absmod kernelsu_prod.ko fixuts_dev.ko post.sh injector.sh chk3.sh probe.sh recover.sh ctrl.txt " +
             "ksud meta-overlayfs.zip zygisknext.zip v21.zip";
     private static final String CHMOD_LIST =
             "/data/local/tmp/perfips /data/local/tmp/pr /data/local/tmp/absmod " +
-            "/data/local/tmp/post.sh /data/local/tmp/injector.sh /data/local/tmp/chk3.sh /data/local/tmp/ksud";
+            "/data/local/tmp/post.sh /data/local/tmp/injector.sh /data/local/tmp/chk3.sh " +
+            "/data/local/tmp/probe.sh /data/local/tmp/recover.sh /data/local/tmp/ksud";
 
     private static final long TEXT = 0xffffffc010080000L;
     private static final long ETEXT = 0xffffffc0115a0000L;
@@ -122,6 +123,81 @@ public class Pipeline {
             log("=== 段 A 用时 " + ((System.currentTimeMillis() - t0) / 1000) + "s ===");
         } catch (Throwable t) {
             log("FATAL " + t);
+        }
+    }
+
+
+    // ================= 崩溃后修复（不重新打靶）=================
+    /**
+     * system_server / zygote 软重启之后，KSU 模块还在内存里（/proc/modules 有 kernelsu），
+     * 但 zn-daemon、lspd 都被 processgroup 连带杀掉了，于是 zygote 不再注入、Vector 失效。
+     * recover.sh 只重建守护进程 + 重新 kill zygote，不需要也没有资格再打一枪。
+     */
+    public void runRecoverAsync() {
+        new Thread(this::runRecover, "ne5s-recover").start();
+    }
+
+    private void runRecover() {
+        long t0 = System.currentTimeMillis();
+        try {
+            try { new File(act.getExternalFilesDir(null), "pipeline.log").delete(); } catch (Throwable ignored) {}
+            File stale = new File(act.getExternalFilesDir(null), "inject_result.txt");
+            if (stale.exists()) stale.delete();
+            log("=== 崩溃后修复（KSU 必须已加载；不重新打靶）===");
+            prep();
+            // 双保险：外层 su 后台化（sh 立即返回，不必等 kill zygote 把链路打断），
+            // 内层 setsid（recover.sh 脱离 su 的会话，zygote 重启时不被 processgroup 连带清掉）。
+            String r = sh("su -c 'setsid /system/bin/sh /data/local/tmp/recover.sh' >/dev/null 2>&1 </dev/null & echo started");
+            log("[start] " + tail(r, 400));
+            String last = "";
+            for (int i = 1; i <= 120 && !aborted; i++) {
+                String st = sh("tail -40 /data/local/tmp/recover.out 2>/dev/null; echo __END__");
+                String body = st.replace("__END__", "").trim();
+                if ((i == 1 || i % 5 == 0) && !body.equals(last)) { log("[等待 " + i + "s]\n" + tail(body, 800)); last = body; }
+                if (body.contains("killing zygote64") || body.contains("RECOVER ABORT")) break;
+                sleep(1000);
+            }
+            String fin = sh("tail -60 /data/local/tmp/recover.out 2>/dev/null");
+            log("---- recover.out ----\n" + tail(fin, 1600));
+            if (fin.contains("ABORT no_ksu")) {
+                log("❌ 本 boot 还没打靶（KSU 未加载）：请先点「6. 段 A」");
+            } else if (fin.contains("ABORT no_modules")) {
+                log("❌ 模块目录不全：请先点「6. 段 A」（它会自动装模块）");
+            } else if (fin.contains("ABORT no_nsdaemon")) {
+                log("❌ zn-nsdaemon 没起来：看 /data/local/tmp/zn_r.log；可再点一次本按钮");
+            } else if (fin.contains("killing zygote64")) {
+                log("=== 已发出 kill zygote64（本 App 若退出属正常）。重开后点「7. 段 B」自检 ===");
+            } else {
+                log("⏳ 还没到 kill zygote 那一步（总耗时约 1-2 分钟）。稍后点「7. 段 B」看结果。");
+            }
+            log("=== 崩溃后修复用时 " + ((System.currentTimeMillis() - t0) / 1000) + "s ===");
+        } catch (Throwable t) {
+            log("FATAL " + t);
+        }
+    }
+
+    // ================= 状态探测（状态栏用）=================
+    /**
+     * 只读探测，返回 key=value 文本。必须走 root：
+     *   /data/adb 是 0700 root，shell 域读不到 modules 目录；
+     *   别人的 /proc/<pid>/maps 也要 root 才能读。
+     * 没有 root 时自动退化为非 root 版本（解析端要容忍空值）。
+     */
+    public String probe() {
+        try {
+            if (!extDir.exists() && !extDir.mkdirs()) return "[probe] mkdir failed";
+            File dst = new File(extDir, "probe.sh");
+            try (InputStream in = act.getAssets().open("probe.sh");
+                 FileOutputStream fo = new FileOutputStream(dst)) {
+                byte[] b = new byte[8192];
+                int r;
+                while ((r = in.read(b)) > 0) fo.write(b, 0, r);
+            }
+            String ext = dst.getAbsolutePath();
+            return sh("cp -f \"" + ext + "\" /data/local/tmp/probe.sh; chmod 755 /data/local/tmp/probe.sh; " +
+                    "su -c 'sh /data/local/tmp/probe.sh' 2>/dev/null || sh /data/local/tmp/probe.sh");
+        } catch (Throwable t) {
+            return "[probe] " + t;
         }
     }
 

@@ -29,21 +29,23 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private static final int REQ = 1001;
 
+    private Button b1, b2, b3, b4, b5, b6, b7, b8, b9;
+
+    private Pipeline pipe;
+
     /** 三个内置 APK：assets 名 -> 导出后的文件名 / 包名 */
     private static final String[][] APKS = {
             {"shizuku.apk",        "shizuku-13.5.4.apk", "moe.shizuku.privileged.api"},
             {"ksu-manager.apk",    "KernelSU-Next.apk",  "com.rifsxd.ksunext"},
             {"vector-manager.apk", "Vector-manager.apk", "org.matrix.vector.manager"},
     };
-    private static final String[] APK_LABEL = {
-            "Shizuku 13.5.4（必需，必须先装）",
-            "KernelSU-Next 管理器（看 KSU 状态/模块）",
-            "Vector 管理器（看 Xposed 是否激活）",
-    };
+    private static final String[] APK_NAME = {"Shizuku 13.5.4", "KSU 管理器", "Vector 管理器"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        pipe = new Pipeline(this, this::append);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(20, 20, 20, 20);
@@ -51,15 +53,18 @@ public class MainActivity extends Activity {
         statusView = new TextView(this);
         statusView.setTextSize(11);
         statusView.setPadding(8, 8, 8, 8);
-        statusView.setText("状态读取中…");
+        statusView.setText("状态读取中…（点这里刷新）");
         statusView.setOnClickListener(v -> refreshStatus());
 
-        Button b1 = btn("1. 安装三件套（Shizuku / KSU / Vector）");
-        Button b2 = btn("2. 检查 Shizuku");
-        Button b3 = btn("3. 环境自检");
-        Button b4 = btn("4. 段 A：打靶 → KSU → 模块 → 注入（App 会退出）");
-        Button b5 = btn("5. 段 B：自检（Vector 是否注入）");
-        Button b6 = btn("6. 清空日志");
+        b1 = btn("");
+        b2 = btn("");
+        b3 = btn("");
+        b4 = btn("4. 检查 Shizuku（授权 + shell 域）");
+        b5 = btn("5. 环境自检");
+        b6 = btn("6. 段 A：打靶 → KSU → 模块 → 注入（App 会退出）");
+        b7 = btn("7. 段 B：自检（Vector 是否注入）");
+        b8 = btn("8. 崩溃后修复（软重启后重建注入，App 会退出）");
+        b9 = btn("9. 清空日志");
 
         logView = new TextView(this);
         logView.setTextSize(11);
@@ -69,12 +74,7 @@ public class MainActivity extends Activity {
         scrollView.addView(logView);
 
         root.addView(statusView);
-        root.addView(b1);
-        root.addView(b2);
-        root.addView(b3);
-        root.addView(b4);
-        root.addView(b5);
-        root.addView(b6);
+        for (Button b : new Button[]{b1, b2, b3, b4, b5, b6, b7, b8, b9}) root.addView(b);
         root.addView(scrollView, new LinearLayout.LayoutParams(-1, -1));
         setContentView(root);
 
@@ -93,21 +93,40 @@ public class MainActivity extends Activity {
             refreshStatus();
         });
 
-        b1.setOnClickListener(v -> { scrollToBottom(150); pickApk(); });
-        b2.setOnClickListener(v -> { scrollToBottom(150); check(); refreshStatus(); });
-        b3.setOnClickListener(v -> { scrollToBottom(150); selfCheck(); });
-        b4.setOnClickListener(v -> {
-            scrollToBottom(150);
-            if (!ShizukuExec.ready()) { append("[pipe] Shizuku 未连接：先点 2"); return; }
-            b4.setEnabled(false);
-            new Pipeline(this, this::append).runAAsync();
-        });
-        b5.setOnClickListener(v -> {
-            scrollToBottom(150);
-            b5.setEnabled(false);
-            new Pipeline(this, this::append).runBAsync();
-        });
+        b1.setOnClickListener(v -> { scrollToBottom(150); installApk(0); });
+        b2.setOnClickListener(v -> { scrollToBottom(150); installApk(1); });
+        b3.setOnClickListener(v -> { scrollToBottom(150); installApk(2); });
+        b4.setOnClickListener(v -> { scrollToBottom(150); check(); });
+        b5.setOnClickListener(v -> { scrollToBottom(150); selfCheck(); });
+
         b6.setOnClickListener(v -> {
+            scrollToBottom(150);
+            if (!ShizukuExec.ready()) { append("[pipe] Shizuku 未连接：先点 4"); return; }
+            confirm("段 A：打靶 → KSU → 模块 → 注入",
+                    "会做：打一枪 GhostLock 拿 root → 加载 KSU → 装 3 个模块（幂等）→ 起 zygiskd → 起 lspd → kill zygote64。\n\n" +
+                    "⚠ 一次开机只能打一枪。如果本 boot 已经打过（KSU 已在 /proc/modules 里），请改用「8. 崩溃后修复」。\n\n" +
+                    "点「执行」后 App 会自己消失，属正常。等 2-3 分钟后重开点「7. 段 B」。",
+                    () -> { b6.setEnabled(false); pipe.runAAsync(); });
+        });
+
+        b7.setOnClickListener(v -> {
+            scrollToBottom(150);
+            b7.setEnabled(false);
+            pipe.runBAsync();
+        });
+
+        b8.setOnClickListener(v -> {
+            scrollToBottom(150);
+            if (!ShizukuExec.ready()) { append("[pipe] Shizuku 未连接：先点 4"); return; }
+            confirm("崩溃后修复（不重新打靶）",
+                    "适用：手机界面突然重启/卡一下（system_server 或 zygote 软重启），KSU 还在但 Vector 失效。\n\n" +
+                    "会做：清掉死掉的 zn-daemon / lspd → 重新起 daemon → 等 nsdaemon → 起 lspd → kill zygote64。\n" +
+                    "前提：本 boot 已经打过靶（KSU 已加载）+ 模块已装（段 A 装过）。\n\n" +
+                    "点「执行」后 App 会自己消失，属正常。等 1-2 分钟后重开点「7. 段 B」。",
+                    () -> { b8.setEnabled(false); pipe.runRecoverAsync(); });
+        });
+
+        b9.setOnClickListener(v -> {
             logView.setText("");
             scrollToBottom(150);
             try { new File(getExternalFilesDir(null), "pipeline.log").delete(); } catch (Throwable ignored) {}
@@ -117,7 +136,14 @@ public class MainActivity extends Activity {
             append("[log] 日志已清空");
         });
 
+        refreshInstallLabels();
         refreshStatus();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshInstallLabels();
     }
 
     private Button btn(String text) {
@@ -127,76 +153,53 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    // ================= 状态栏 =================
-    private void refreshStatus() {
-        boolean binder;
-        try { binder = Shizuku.pingBinder(); } catch (Throwable t) { binder = false; }
-        boolean granted = false;
-        if (binder) {
-            try { granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED; } catch (Throwable ignored) {}
-        }
-        final boolean g = granted;
-        String line1 = "Shizuku: " + (binder ? (g ? "已连接" : "未授权") : "未运行");
-        if (!g) {
-            statusView.setText(line1 + "\nKSU / 模块 / Vector: 需要先连上 Shizuku\n（点状态栏可刷新）");
-            return;
-        }
-        statusView.setText(line1 + "\nKSU / 模块 / Vector: 读取中…");
-        final boolean bnd = binder;
-        new Thread(() -> {
-            String s = ShizukuExec.run(
-                    "echo ksu=$(grep -c kernelsu /proc/modules 2>/dev/null)" +
-                    "; echo mods=$(ls /data/adb/modules 2>/dev/null | tr '\\n' ',')" +
-                    "; SS=$(pidof system_server); echo ss_so=$(grep -c zygisk_vector/zygisk /proc/$SS/maps 2>/dev/null)");
-            String ksu = pick(s, "ksu=");
-            String mods = pick(s, "mods=");
-            String ssSo = pick(s, "ss_so=");
-            int nMod = 0;
-            if (mods != null) for (String m : mods.split(",")) if (!m.isEmpty()) nMod++;
-            String vec = "未注入";
-            try { if (ssSo != null && Integer.parseInt(ssSo.trim()) >= 3) vec = "已注入"; } catch (Throwable ignored) {}
-            String txt = (bnd ? "Shizuku: 已连接" : "Shizuku: 未运行")
-                    + "\nKSU: " + ("0".equals(ksu == null ? "" : ksu.trim()) ? "未加载" : "已加载")
-                    + "\n模块: " + (nMod >= 3 ? "已装 (" + nMod + " 个)" : nMod == 0 ? "未装" : "部分 (" + nMod + " 个)")
-                    + "\nVector: " + vec + (ssSo == null ? "" : " (ss_so=" + ssSo.trim() + ")")
-                    + "\n（点状态栏刷新）";
-            ui.post(() -> statusView.setText(txt));
-        }, "ne5s-status").start();
-    }
-
-    private static String pick(String s, String key) {
-        if (s == null) return null;
-        int i = s.indexOf(key);
-        if (i < 0) return null;
-        int j = i + key.length();
-        int k = s.indexOf('\n', j);
-        if (k < 0) k = s.length();
-        return s.substring(j, k).trim();
-    }
-
-    // ================= 安装三件套 =================
-    private void pickApk() {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < APKS.length; i++) {
-            String v = installedVersion(APKS[i][2]);
-            sb.append(APK_LABEL[i]).append(v == null ? "\n   [未安装]" : "\n   已装 v" + v).append("\n\n");
-        }
+    private void confirm(String title, String msg, Runnable ok) {
         new AlertDialog.Builder(this)
-                .setTitle("选择要安装的 APK")
-                .setMessage(sb.toString().trim())
-                .setItems(APK_LABEL, (d, which) -> installApk(which))
+                .setTitle(title)
+                .setMessage(msg)
+                .setPositiveButton("执行", (d, w) -> ok.run())
                 .setNegativeButton("取消", null)
                 .show();
     }
 
+    // ================= 安装 =================
+    private void refreshInstallLabels() {
+        b1.setText("1. 安装 " + APK_NAME[0] + suffix(0));
+        b2.setText("2. 安装 " + APK_NAME[1] + suffix(1));
+        b3.setText("3. 安装 " + APK_NAME[2] + suffix(2));
+    }
+
+    private String suffix(int i) {
+        String v = installedVersion(APKS[i][2]);
+        return v == null ? "（未装，点我）" : "（已装 " + shortVer(v) + "，点我重装）";
+    }
+
+    private static String shortVer(String v) {
+        int sp = v.indexOf(' ');
+        return sp > 0 ? v.substring(0, sp) : v;
+    }
+
+    /**
+     * 注意：Android 11+ 有包可见性限制，getPackageInfo 对未在 <queries> 里声明的包会抛
+     * NameNotFoundException。三个包名都已在 AndroidManifest.xml 的 <queries> 里声明。
+     */
+    private String installedVersion(String pkg) {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(pkg, 0);
+            return pi.versionName + " (" + pi.getLongVersionCode() + ")";
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private void installApk(int idx) {
+        final String[] a = APKS[idx];
         new Thread(() -> {
             try {
-                String[] a = APKS[idx];
                 File dir = new File(getExternalFilesDir(null), "apk");
                 if (!dir.exists() && !dir.mkdirs()) throw new Exception("mkdir failed");
                 File dst = new File(dir, a[1]);
-                append("[install] 导出 " + a[0] + " -> " + dst.getName() + " (" + (dst.length() / 1024 / 1024) + " MB)");
+                append("[install] 导出 " + a[0] + " -> " + dst.getName());
                 try (InputStream in = getAssets().open(a[0]);
                      FileOutputStream fo = new FileOutputStream(dst)) {
                     byte[] buf = new byte[65536];
@@ -218,19 +221,88 @@ public class MainActivity extends Activity {
             i.setDataAndType(uri, "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-            append("[install] 已拉起安装器：屏幕点「继续安装」");
+            append("[install] 已拉起安装器 → 屏幕点「继续安装」");
         } catch (Throwable t) {
             append("[install] 拉起安装器失败: " + t);
         }
     }
 
-    private String installedVersion(String pkg) {
-        try {
-            PackageInfo pi = getPackageManager().getPackageInfo(pkg, 0);
-            return pi.versionName + " (" + pi.getLongVersionCode() + ")";
-        } catch (Throwable t) {
-            return null;
+    // ================= 状态栏 =================
+    private void refreshStatus() {
+        boolean binder;
+        try { binder = Shizuku.pingBinder(); } catch (Throwable t) { binder = false; }
+        boolean granted = false;
+        if (binder) {
+            try { granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED; } catch (Throwable ignored) {}
         }
+        if (!binder) {
+            statusView.setText("Shizuku: 未运行\n→ 打开 Shizuku 管理器点「启动」\n→ 回来点这里刷新");
+            return;
+        }
+        if (!granted) {
+            statusView.setText("Shizuku: 已运行但未授权\n→ 点「4. 检查 Shizuku」授权");
+            return;
+        }
+        statusView.setText("Shizuku: 已连接（读状态中…）");
+        new Thread(() -> {
+            String raw = pipe.probe();
+            String txt = render(raw);
+            ui.post(() -> statusView.setText(txt));
+        }, "ne5s-status").start();
+    }
+
+    private String render(String raw) {
+        String who   = pick(raw, "who=");
+        String ksu   = pick(raw, "ksu=");
+        String mods  = pick(raw, "mods=");
+        String ssSo  = pick(raw, "ss_so=");
+        String ssLib = pick(raw, "ss_libz=");
+        String lspd  = pick(raw, "lspd=");
+        String zn    = pick(raw, "zn=");
+        String nsd   = pick(raw, "nsdaemon=");
+
+        int nMod = 0;
+        StringBuilder modNames = new StringBuilder();
+        if (mods != null && !mods.isEmpty()) {
+            for (String m : mods.split(",")) {
+                m = m.trim();
+                if (m.isEmpty()) continue;
+                nMod++;
+                if (modNames.length() > 0) modNames.append(',');
+                modNames.append(m);
+            }
+        }
+        boolean ksuOn = ksu != null && !ksu.isEmpty() && !"0".equals(ksu.trim());
+        int so = -1;
+        try { so = Integer.parseInt((ssSo == null ? "" : ssSo).trim()); } catch (Throwable ignored) {}
+        boolean vec = so >= 3;
+        boolean hasRoot = "0".equals(who == null ? "" : who.trim());
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Shizuku: 已连接");
+        sb.append(hasRoot ? "  |  root: ✅" : (ksuOn ? "  |  root: ❌(su 不可用)" : "  |  root: ❌(未打靶)"));
+        sb.append("\nKSU: ").append(ksuOn ? "已加载" : (hasRoot ? "未加载" : "未加载（先点 6 段 A）"));
+        sb.append("\n模块: ").append(nMod == 0 ? "未装" : (nMod + " 个 (" + modNames + ")"));
+        String soTxt = so < 0 ? "?" : String.valueOf(so);
+        sb.append("\nVector: ").append(vec ? "已注入" : "未注入").append(" (ss_so=").append(soTxt).append(")");
+        sb.append("\n进程: lspd=").append(empty(lspd) ? "✗" : lspd)
+          .append(" zn=").append(empty(zn) ? "0" : zn)
+          .append(" nsd=").append(empty(nsd) ? "0" : nsd);
+        sb.append("\n（点这里刷新）");
+        return sb.toString();
+    }
+
+    private static boolean empty(String s) { return s == null || s.trim().isEmpty(); }
+
+    /** 取 key= 后到行尾的值；行内没有内容时返回空串（不是 null） */
+    private static String pick(String s, String key) {
+        if (s == null) return null;
+        int i = s.indexOf(key);
+        if (i < 0) return null;
+        int j = i + key.length();
+        int k = s.indexOf('\n', j);
+        if (k < 0) k = s.length();
+        return s.substring(j, k).trim();
     }
 
     // ================= 检查 / 自检 =================
@@ -241,29 +313,32 @@ public class MainActivity extends Activity {
             append("[perm] binder=" + alive);
             if (!alive) {
                 append("[perm] Shizuku server 未运行：打开 Shizuku 管理器点「启动」");
+                ui.post(this::refreshStatus);
                 return;
             }
             append("[perm] version=" + tryVersion() + " clientUid=" + safeClientUid());
             if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
                 append("[perm] requesting...");
-                Shizuku.requestPermission(REQ);
+                ui.post(() -> Shizuku.requestPermission(REQ));
                 return;
             }
             append("[perm] already granted");
             append("[svc] serverUid=" + ShizukuExec.serverUid() + " selinux=" + ShizukuExec.selinux());
             append("[svc] probe=" + ShizukuExec.run("echo __ok__; id -u"));
+            // shell 域能否 su：这是「崩溃后修复」「状态探测」能工作的前提
+            append("[svc] su 测试: " + ShizukuExec.run("su -c 'id -u' 2>&1 || echo NO_SU"));
+            ui.post(this::refreshStatus);
         }, "ne5s-check").start();
     }
 
     private void selfCheck() {
-        if (!ShizukuExec.ready()) { append("[self] Shizuku 未连接：先点 2"); return; }
+        if (!ShizukuExec.ready()) { append("[self] Shizuku 未连接：先点 4"); return; }
         new Thread(() -> {
             append("=== 环境自检 ===");
             append(ShizukuExec.run("id; getenforce; uname -s; echo ksu=$(grep -c kernelsu /proc/modules)"));
             append(ShizukuExec.run("echo ss=$(pidof system_server) zy=$(pidof zygote64) lspd=$(pidof lspd)"));
-            append(ShizukuExec.run("SS=$(pidof system_server); [ -n \"$SS\" ] && echo ss_so=$(grep -c zygisk_vector/zygisk /proc/$SS/maps) ss_libz=$(grep -c libzygisk /proc/$SS/maps)"));
-            append(ShizukuExec.run("ls /data/adb/modules 2>/dev/null"));
-            refreshStatus();
+            append(ShizukuExec.run("su -c 'sh /data/local/tmp/probe.sh' 2>&1 || echo '[no su]'"));
+            ui.post(this::refreshStatus);
         }, "ne5s-self").start();
     }
 
