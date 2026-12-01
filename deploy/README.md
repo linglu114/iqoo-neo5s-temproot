@@ -71,14 +71,10 @@ kernelsu 438272 0 - Live 0x... (O)
 --- [3] zygiskd ---
 zygiskd ready after 2s
 zn_procs=1
---- [4] nsdaemon ---
-nsdaemon_n=1
---- [5] injector ---
-injector_started=<pid>
---- [6] kill zygote ---
-killing zygote64=[...]
+--- [4] 等 zn-daemon detach ---
+zn-daemon detached after 1s (pid=... ppid=1)
 READY_FOR_B=1
-=== POST-A DONE ... ===
+=== POST-A DONE ...（未 kill zygote，交给 injector）===
 ```
 
 段 B 的 `/data/local/tmp/inject_result.txt`：
@@ -91,6 +87,25 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 `ss_so >= 3` 且 `ss_libz >= 3` 就是**注入成功**（`grep -c 'zygisk_vector/zygisk' /proc/<system_server>/maps`）。
 
 最终界面：KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073) · API 101」。
+
+### 4.1 实测记录（2026-12-02 07:09–07:10，boot `e5503b26`，`run-all.sh` 一键全绿）
+
+```
+[07:09:48] zn-daemon detached after 1s (pid=14042 ppid=1)
+[07:09:53] READY_FOR_B=1
+           === injector start ===  who=uid=2000(shell) ... u:r:shell:s0  root_direct=0
+           [1] kill zygote64   before=[1047]
+           [2] nsdaemon ready after 1s (n=2)
+           [3] lspd_after_start=14335
+               INJECT_OK ss=14253 so=3 libz=3 after 2s
+[07:10:19] ss=14253 zygote64=14119 lspd=14335 zn=1 nsdaemon=2
+           ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
+           Framework Version: 2.1 / Version Code: 3073 / Enabled Modules: 1
+           VectorZygiskBridge: action=SEND_BINDER, callerUid=0 / binder linked.
+[07:10:20] 🎉 全流程成功：临时 root + KernelSU + Vector 已就绪
+```
+
+> `injector 进程数=0` 那行**不是判据**（injector 的进程名是 `sh`）；只认 `inject_result.txt` 的 `ss_so`。
 
 ---
 
