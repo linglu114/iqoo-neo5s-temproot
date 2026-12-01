@@ -30,11 +30,16 @@
 | manager 调 ksud 不被 seccomp 拦 | ✅ v61 | `ghostlock/run_v61.log` |
 | GhostLock 写坏的 `uts.sysname` 已修（ART 不再崩） | ✅ v62 | `ksu-build/fixuts_dev.ko` |
 | **管理器超级用户列表 / 单个 App 授权** | ✅ v62 实测 | `ksu_su_t2.png`、`ksu_su_t5.png` |
+| 元模块（meta-overlayfs 1.3.1）+ Zygisk Next 1.5.3 | ✅ | `docs/06` |
+| Xposed 框架（Vector v2.1 / 3073）注入 system_server | ✅ | `docs/06`、`vec_status_fixed.png` |
+| Xposed 模块真正加载（Fake Location 2.1.6 进 system_server） | ✅ | `docs/06` §5.1 |
+| Dex 优化器包装（dex2oat wrapper）可用 | ✅ patch daemon.apk | `docs/06` §8 |
 | 免电脑（手机端自助）提权 + 管理器接管 | ⏳ 方案已定，未实施 | `docs/05` |
 
-**一句话结论**：临时 root + 自编译 KernelSU 模块 + 官方管理器已经**全线打通**——
-模块加载、init、6 项 syscall hook、supercall fd、`su`、管理器识别、超级用户列表与授权全部实测通过。
-只剩两个工程项：把 fixuts 集成进一键脚本、以及手机端免电脑流程。
+**一句话结论**：临时 root + 自编译 KernelSU 模块 + 官方管理器 + Xposed 框架（Vector v2.1）已经**全线打通**——
+模块加载、init、6 项 syscall hook、supercall fd、`su`、管理器识别、超级用户列表与授权、
+元模块 / Zygisk Next / Vector 注入 system_server / 模块实际加载 / dex2oat wrapper 全部实测通过。
+只剩一个工程项：手机端免电脑流程。
 
 ---
 
@@ -68,13 +73,15 @@ IQOO-Neo5S/
 │   ├── 02-路线演进.md
 │   ├── 03-GhostLock临时root.md
 │   ├── 04-KernelSU移植.md
-│   └── 05-下一步.md
+│   ├── 05-下一步.md
+│   └── 06-Xposed框架.md
 ├── ghostlock/             GhostLock 利用链：pr.c、perfips.c、slide 求解、打靶脚本与日志
 │   ├── build/             编出的 prbin / perfips（产物，git 忽略）
 │   ├── ota/               从官方 OTA 提取的 kernel.bin → neo5s.elf（git 忽略）
 │   └── run_ksu_v*.sh      历次打靶脚本（每次一枪）
 ├── ksu-build/             内核模块构建脚本与产物（*.ko 忽略）
 ├── ksu-apk/               管理器 APK 与 libksud.so
+├── modules/               Xposed 相关：Vector/LSPosed 各版本 zip、daemon.apk 及其 patch（git 忽略）
 ├── refs/                  第三方参考仓库（git 忽略，见 scripts/clone_refs.sh）
 ├── research/              前期调研：降级/解锁方案、抓取的网页存档
 ├── scripts/               抓取与截图辅助脚本
@@ -102,6 +109,16 @@ bash ghostlock/run_ksu_v62.sh
 ```
 
 **一次开机只发一枪**：同一 boot 内第二次打靶必卡死（相 0 punch 后即失效）。
+
+### 5.1 Xposed（Vector v2.1）
+
+```bash
+bash ghostlock/build_dex2oat_patch.sh     # 从原始 daemon.apk 复现 dex2oat wrapper 修复
+adb shell su -c 'sh /data/local/tmp/install_dex2oat_patch.sh'   # 部署 + 重启 daemon
+adb shell su -c 'kill -9 $(pidof system_server)'                # 软重启让 zygote 加载框架
+```
+
+详见 `docs/06-Xposed框架.md`（含版本横评：v1.11.0 崩 system_server、v2.2.x 崩 linker64、v2.1 可用）。
 
 ---
 

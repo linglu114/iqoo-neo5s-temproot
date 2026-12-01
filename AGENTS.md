@@ -27,7 +27,10 @@
 - **活窗口里绝不**：`rmmod` 出货模块、跑 `ksud post-fs-data`/`late-load`/`bootstrap`。
 - **判据纪律**：多判据 + 正对照；「没有那一行」≠「失败了」，失败路径必须自己把回执打出来。
 - 内核 panic 前日志进不了任何设备（`console=null`），要用**落盘探针**（`/data/local/ksu_probe.txt`）取证。
-  **`/data/local/tmp` 是 tmpfs，重启即清空**，探针一律写 `/data/local/`。
+  （注：实测 `/data/local/tmp` 在本机**重启不清空**；仍建议探针写 `/data/local/`。）
+- **改 smali 必须 grep 验证替换生效**；apktool 重打包产物**必须 `zipalign -p 4`**，否则 so 从 apk 加载会 `dlopen failed`。
+- 模块目录（`/data/adb/modules/...`、`/data/adb/lspd`）权限 0700 root，读写一律走 `su -c 'sh /data/local/tmp/x.sh'`；
+  **复杂命令不要塞进 `adb shell su -c '...'`**（adb 会二次解析引号），先写 .sh push 再执行。
 - **每一枪打靶之后必须加载一次 `fixuts_dev.ko`**（`absmod /data/local/tmp/fixuts_dev.ko`）：
   GhostLock 会把 `init_uts_ns.name.sysname` 写成 `"Linu"+0x01`，导致 ART 的
   `CHECK(strcmp(uts.sysname,"Linux")==0)` abort —— 管理器 libsu root shell（`:root:0`）、`artd` 全崩，
@@ -47,6 +50,10 @@
 | KSU 源码 | WSL `/home/builder/ksunext`（KernelSU-Next v3.4.2） |
 | 符号表 | `ghostlock/syms_all.txt`（179058 行，格式 `addr type name`） |
 | 设备 config | `ksu-build/device_config`（5651 项，来自 `/proc/config.gz`） |
+| apktool | `modules/apktool.jar`（2.11.1）+ `D:/DevEnv/Toolchains/Java/jdk-21/bin/java.exe` |
+| zipalign | `D:/DevEnv/SDKs/Android/build-tools/36.0.0/zipalign.exe`（apk 重打包后必须 `-f -p 4`） |
+| dex 反汇编 | `D:/DevEnv/SDKs/Android/build-tools/36.0.0/dexdump.exe` |
+| Xposed 模块 | `/data/adb/modules/zygisk_vector`（Vector v2.1）、`/data/adb/modules/zygisksu`（Zygisk Next 1.5.3）、`/data/adb/modules/meta-overlayfs` |
 
 **Windows 侧 shell 注意事项**
 - 用 `win_bash`（真 MSYS bash），不要用走 PowerShell 的 `bash` 工具（`ls -la` 会报错）。
