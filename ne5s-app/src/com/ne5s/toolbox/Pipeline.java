@@ -102,9 +102,8 @@ public class Pipeline {
         try {
             log("=== 段 B：自检（Vector 是否真的注入 system_server）===");
             prep();
-            String out = rootExec("sh /data/local/tmp/chk3.sh 2>&1");
-            String dump = rootExec("cat /data/local/tmp/chk3.out 2>/dev/null");
-            if (dump == null || dump.trim().isEmpty()) dump = out;
+            // chk3.sh 只写 stdout、不落文件；/data/local/tmp/chk3.out 是历史残留，绝不能当本次结果
+            String dump = rootExec("sh /data/local/tmp/chk3.sh 2>&1");
             log(dump);
 
             int ssSo = num(dump, "ss_so=");
