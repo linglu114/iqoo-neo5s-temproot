@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">"%d من الإضافات سوف يتم تعطيلها
+لا يمكن التراجع عن هذه العملية"</item>
+        <item quantity="zero">"لن يتم تعطيل أي إضافة
+لا يمكن التراجع عن هذه العملية"</item>
+        <item quantity="one">"%d إضافة سوف يتم تعطيلها
+لا يمكن التراجع عن هذه العملية"</item>
+        <item quantity="two">"%d إضافتان سوف يتم تعطيلهما
+لا يمكن التراجع عن هذه العملية"</item>
+        <item quantity="few">"%d إضافات سوف يتم تعطيلها
+لا يمكن التراجع عن هذه العملية"</item>
+        <item quantity="many">"%d إضافة سوف يتم تعطيلها
+لا يمكن التراجع عن هذه العملية"</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d إضافات معطلة</item>
+        <item quantity="zero">لا توجد إضافات معطلة</item>
+        <item quantity="one">%d إضافة معطلة</item>
+        <item quantity="two">%d إضافتان معطلتان</item>
+        <item quantity="few">%d إضافات معطلة</item>
+        <item quantity="many">%d إضافة معطلة</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">فشلت إعادة التحميل الساخنة لـ %d عملية</item>
+        <item quantity="zero">لم تفشل أي عملية في إعادة التحميل الساخنة</item>
+        <item quantity="one">فشلت إعادة التحميل الساخنة لـ %d عملية</item>
+        <item quantity="two">فشلت إعادة التحميل الساخنة لـ %d عمليتين</item>
+        <item quantity="few">فشلت إعادة التحميل الساخنة لـ %d عمليات</item>
+        <item quantity="many">فشلت إعادة التحميل الساخنة لـ %d عملية</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">أُعيد تحميل %d عملية تحميلًا ساخنًا</item>
+        <item quantity="zero">لم يُعِد تحميل أي عملية تحميلًا ساخنًا</item>
+        <item quantity="one">أُعيد تحميل %d عملية تحميلًا ساخنًا</item>
+        <item quantity="two">أُعيد تحميل %d عمليتين تحميلًا ساخنًا</item>
+        <item quantity="few">أُعيد تحميل %d عمليات تحميلًا ساخنًا</item>
+        <item quantity="many">أُعيد تحميل %d عملية تحميلًا ساخنًا</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">جارٍ إعادة التحميل الساخنة لـ %d عملية</item>
+        <item quantity="zero">لا توجد عمليات قيد إعادة التحميل الساخنة</item>
+        <item quantity="one">جارٍ إعادة التحميل الساخنة لـ %d عملية</item>
+        <item quantity="two">جارٍ إعادة التحميل الساخنة لـ %d عمليتين</item>
+        <item quantity="few">جارٍ إعادة التحميل الساخنة لـ %d عمليات</item>
+        <item quantity="many">جارٍ إعادة التحميل الساخنة لـ %d عملية</item>
+    </plurals>
+</resources>

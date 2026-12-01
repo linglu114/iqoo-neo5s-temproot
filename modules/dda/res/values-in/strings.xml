@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Ketuk untuk membuka manajer</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed dimuat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Konfirmasi?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Semua modul dinonaktifkan</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Semua modul Xposed tidak tersedia hingga mulai ulang berikutnya</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed berada dalam mode aman</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Modul Xposed belum diaktifkan</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s telah terpasang, tetapi belum diaktifkan.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s telah terpasang ke pengguna %2$s, tetapi belum diaktifkan.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Pembaruan modul selesai</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Jangan tanya lagi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Kembali</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Mode aman</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Nonaktifkan semua modul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Buka manajer</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Mulai ulang</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Setuju</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Permintaan cakupan</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Tolak</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">Status LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s telah diaktifkan, ketuk untuk mengatur cakupan.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Modul Xposed diaktifkan</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s pada pengguna %2$s meminta untuk menambahkan %3$s ke dalam cakupannya.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Permintaan cakupan</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Aktifkan modul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s telah diperbarui, harap paksa berhenti dan mulai ulang aplikasi dalam cakupannya.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s telah diperbarui, karena cakupannya berisi kerangka kerja sistem, diperlukan mulai ulang untuk menerapkan perubahan.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s telah diperbarui, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s telah diperbarui</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Modul Xposed diperbarui</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Modul Xposed telah diperbarui, perlu mulai ulang sistem</string>
+</resources>

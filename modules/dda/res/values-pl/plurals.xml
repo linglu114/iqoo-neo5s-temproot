@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d modułów zostanie wyłączonych Tej operacji nie można cofnąć</item>
+        <item quantity="one">%d moduł zostanie wyłączony Tej operacji nie można cofnąć</item>
+        <item quantity="few">%d moduły zostaną wyłączone Tej operacji nie można cofnąć</item>
+        <item quantity="many">%d modułów zostanie wyłączonych Tej operacji nie można cofnąć</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">Wyłączono %d modułów</item>
+        <item quantity="one">Wyłączono %d moduł</item>
+        <item quantity="few">Wyłączono %d moduły</item>
+        <item quantity="many">Wyłączono %d modułów</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">Nie udało się przeładować na gorąco %d procesów</item>
+        <item quantity="one">Nie udało się przeładować na gorąco %d procesu</item>
+        <item quantity="few">Nie udało się przeładować na gorąco %d procesów</item>
+        <item quantity="many">Nie udało się przeładować na gorąco %d procesów</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">%d procesów zostało przeładowanych na gorąco</item>
+        <item quantity="one">%d proces został przeładowany na gorąco</item>
+        <item quantity="few">%d procesy zostały przeładowane na gorąco</item>
+        <item quantity="many">%d procesów zostało przeładowanych na gorąco</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">%d procesów jest przeładowywanych na gorąco</item>
+        <item quantity="one">%d proces jest przeładowywany na gorąco</item>
+        <item quantity="few">%d procesy są przeładowywane na gorąco</item>
+        <item quantity="many">%d procesów jest przeładowywanych na gorąco</item>
+    </plurals>
+</resources>

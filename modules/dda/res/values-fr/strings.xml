@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Appuyez sur la notification pour ouvrir le gestionnaire</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed chargé</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Confirmer ?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Tous les modules sont désactivés</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Tous les modules Xposed sont indisponibles jusqu’au prochain redémarrage</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed est en mode sans échec</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Le module Xposed n’est pas encore activé</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">"%1$s a été installé, mais n'a pas encore été activé"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">"%1$s a été installé pour l'utilisateur %2$s, mais n'a pas encore été activé"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Mise à jour du module terminée</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Ne jamais demander</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Retour</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Mode sans échec</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Désactiver tous les modules</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Ouvrir le gestionnaire</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Redémarrer</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Approuver</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">"Demande d'extension de périmètre"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Refuser</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">Statut LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s a été activé, appuyez pour configurer son périmètre</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Module Xposed activé</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">"%1$s sur l'utilisateur %2$s demande d'ajouter %3$s à son périmètre."</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">"Demande d'extension de périmètre"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Activer le module</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s a été mis à jour, veuillez forcer l’arrêt et redémarrer les applications de son périmètre</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s a été mis à jour, étant donné que le périmètre contient le framework système, un redémarrage est nécessaire pour appliquer les changements</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s a été mis à jour, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s a été mis à jour</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Module Xposed mis à jour</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Module Xposed mis à jour, redémarrage du système requis</string>
+</resources>

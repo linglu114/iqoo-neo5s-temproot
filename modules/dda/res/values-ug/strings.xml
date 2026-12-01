@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">باشقۇرغۇچنى ئېچىش ئۈچۈن ئۇقتۇرۇشنى بېسىڭ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed يۈكلەندى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">جەزملەمسىز؟</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">بارلىق مودۇللار چەكلەندى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">كېيىنكى قايتا قوزغىتىشقا قەدەر بارلىق Xposed مودۇللىرى ئىشلىمەيدۇ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed بىخەتەر ھالەتتە</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Xposed مودۇلى تېخى ئاكتىپلاشتۇرۇلمىغان</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s قاچىلانغان، لېكىن تېخى ئاكتىپلاشتۇرۇلمىغان</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s ئىشلەتكۈچى %2$s غا قاچىلانغان، لېكىن تېخى ئاكتىپلاشتۇرۇلمىغان</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">مودۇل يېڭىلاش تاماملاندى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">ھەرگىز سورىما</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">قايتىش</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">بىخەتەر ھالەت</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">بارلىق مودۇللارنى چەكلەش</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">باشقۇرغۇچنى ئېچىش</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">قايتا قوزغىتىش</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">رۇخسەت قىلىش</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">تەسىر دائىرىسى تەلىپى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">رەت قىلىش</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosed ھالىتى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s ئىشقا سېلىندى، تەسىر دائىرىسىنى تەڭشەش ئۈچۈن بېسىڭ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed مودۇلى ئىشقا سېلىندى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">ئىشلەتكۈچى %2$s دىكى %1$s ئۆزىنىڭ تەسىر دائىرىسىگە %3$s نى قوشۇشنى تەلەپ قىلىدۇ.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">تەسىر دائىرىسى تەلىپى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">مودۇلنى ئاكتىپلاش</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s يېڭىلاندى، ئۇنىڭ تەسىر دائىرىسىدىكى ئەپلەرنى مەجبۇرىي توختىتىپ قايتا ئېچىڭ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s يېڭىلاندى، تەسىر دائىرىسى سىستېما رامكىسىنى ئۆز ئىچىگە ئالغانلىقتىن، ئۆزگەرتىشلەرنى تەتبىقلاش ئۈچۈن قايتا قوزغىتىش كېرەك</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s يېڭىلاندى، %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s يېڭىلاندى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Xposed مودۇلى يېڭىلاندى</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposed مودۇلى يېڭىلاندى، سىستېما قايتا قوزغىتىش كېرەك</string>
+</resources>

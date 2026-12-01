@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Avaa hallintaohjelma napauttamalla ilmoitusta</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed ladattu</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Vahvistetaanko?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Kaikki moduulit on poistettu käytöstä</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Kaikki Xposed-moduulit ovat poissa käytöstä seuraavaan uudelleenkäynnistykseen asti</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed on suojatussa tilassa</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Xposed-moduuli ei ole vielä aktivoitu</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s on asennettu, mutta sitä ei ole vielä aktivoitu.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s on asennettu käyttäjälle %2$s, mutta sitä ei ole vielä aktivoitu.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Moduulin päivitys valmis</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Älä koskaan kysy</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Takaisin</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Suojattu tila</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Poista kaikki moduulit käytöstä</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Avaa hallintaohjelma</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Käynnistä uudelleen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Hyväksy</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Käyttöaluepyyntö</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Kiellä</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosedin tila</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s on otettu käyttöön, määritä käyttöalue napauttamalla</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed-moduuli otettu käyttöön</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s käyttäjällä %2$s pyytää lisätä %3$s käyttöalueeseensa.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Käyttöaluepyyntö</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Aktivoi moduuli</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s on päivitetty, pakota sen käyttöalueen sovellukset lopettamaan ja käynnistä ne uudelleen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s on päivitetty, koska käyttöalue sisältää järjestelmän kehyksen, muutosten käyttöönottamiseksi vaaditaan uudelleenkäynnistys</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s on päivitetty, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s on päivitetty</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Xposed-moduuli päivitetty</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposed-moduuli päivitetty, järjestelmän uudelleenkäynnistys vaaditaan</string>
+</resources>

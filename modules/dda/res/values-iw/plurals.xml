@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d מודולים יושבתו לא ניתן לבטל פעולה זו</item>
+        <item quantity="one">%d מודול יושבת לא ניתן לבטל פעולה זו</item>
+        <item quantity="two">%d מודולים יושבתו לא ניתן לבטל פעולה זו</item>
+        <item quantity="many">%d מודולים יושבתו לא ניתן לבטל פעולה זו</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d מודולים מושבתים</item>
+        <item quantity="one">%d מודול מושבת</item>
+        <item quantity="two">%d מודולים מושבתים</item>
+        <item quantity="many">%d מודולים מושבתים</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">טעינה חמה מחדש של %d תהליכים נכשלה</item>
+        <item quantity="one">טעינה חמה מחדש של %d תהליך נכשלה</item>
+        <item quantity="two">טעינה חמה מחדש של %d תהליכים נכשלה</item>
+        <item quantity="many">טעינה חמה מחדש של %d תהליכים נכשלה</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">%d תהליכים נטענו מחדש באופן חם</item>
+        <item quantity="one">%d תהליך נטען מחדש באופן חם</item>
+        <item quantity="two">%d תהליכים נטענו מחדש באופן חם</item>
+        <item quantity="many">%d תהליכים נטענו מחדש באופן חם</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">טעינה חמה מחדש של %d תהליכים</item>
+        <item quantity="one">טעינה חמה מחדש של %d תהליך</item>
+        <item quantity="two">טעינה חמה מחדש של %d תהליכים</item>
+        <item quantity="many">טעינה חמה מחדש של %d תהליכים</item>
+    </plurals>
+</resources>

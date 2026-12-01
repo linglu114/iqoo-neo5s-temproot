@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d πρόσθετα θα απενεργοποιηθούν Αυτή η ενέργεια δεν μπορεί να αναιρεθεί</item>
+        <item quantity="one">%d πρόσθετο θα απενεργοποιηθεί Αυτή η ενέργεια δεν μπορεί να αναιρεθεί</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d πρόσθετα είναι απενεργοποιημένα</item>
+        <item quantity="one">%d πρόσθετο είναι απενεργοποιημένο</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">Η θερμή επαναφόρτωση %d διεργασιών απέτυχε</item>
+        <item quantity="one">Η θερμή επαναφόρτωση %d διεργασίας απέτυχε</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">Έγινε θερμή επαναφόρτωση σε %d διεργασίες</item>
+        <item quantity="one">Έγινε θερμή επαναφόρτωση σε %d διεργασία</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">Γίνεται θερμή επαναφόρτωση σε %d διεργασίες</item>
+        <item quantity="one">Γίνεται θερμή επαναφόρτωση σε %d διεργασία</item>
+    </plurals>
+</resources>

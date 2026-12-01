@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">הקש על ההתראה כדי לפתוח את המנהל</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed נטען</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">לאשר?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">כל המודולים הושבתו</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">כל מודולי Xposed אינם זמינים עד לאתחול הבא</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed נמצא במצב בטוח</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">מודול Xposed עדיין לא הופעל</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s הותקן, אך אינו מופעל עדיין</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s הותקן למשתמש %2$s, אך אינו מופעל עדיין</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">עדכון המודול הושלם</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">לעולם אל תשאל</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">חזרה</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">מצב בטוח</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">השבת את כל המודולים</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">פתח את המנהל</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">הפעל מחדש</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">אישור</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">בקשת היקף</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">דחייה</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">סטטוס LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s הופעל, הקש כדי להגדיר את ההיקף</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">מודול Xposed הופעל</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s על משתמש %2$s מבקש להוסיף %3$s להיקף שלו.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">בקשת היקף</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">הפעל את המודול</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s עודכן, יש לאלץ עצירה ולהפעיל מחדש אפליקציות בהיקף שלו.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s עודכן, מכיוון שההיקף מכיל את תשתית המערכת, נדרש אתחול כדי להחיל שינויים</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s עודכן, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s עודכן</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">מודול Xposed עודכן</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">מודול Xposed עודכן, נדרש אתחול המערכת</string>
+</resources>

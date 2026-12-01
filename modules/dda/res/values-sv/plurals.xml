@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d moduler kommer att inaktiveras Åtgärden kan inte ångras</item>
+        <item quantity="one">%d modul kommer att inaktiveras Åtgärden kan inte ångras</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d moduler har inaktiverats</item>
+        <item quantity="one">%d modul har inaktiverats</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">%d processer misslyckades med hot-omladdning</item>
+        <item quantity="one">%d process misslyckades med hot-omladdning</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">%d processer har hot-omladdats</item>
+        <item quantity="one">%d process har hot-omladdats</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">%d processer hot-omladdas</item>
+        <item quantity="one">%d process hot-omladdas</item>
+    </plurals>
+</resources>

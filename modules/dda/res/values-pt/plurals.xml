@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d módulos serão desativados Esta operação não pode ser anulada</item>
+        <item quantity="one">%d módulo será desativado Esta operação não pode ser anulada</item>
+        <item quantity="many">%d de módulos serão desativados Esta operação não pode ser anulada</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d módulos estão desativados</item>
+        <item quantity="one">%d módulo está desativado</item>
+        <item quantity="many">%d de módulos estão desativados</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">%d processos falharam ao recarregar a quente</item>
+        <item quantity="one">%d processo falhou ao recarregar a quente</item>
+        <item quantity="many">%d de processos falharam ao recarregar a quente</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">%d processos recarregados a quente</item>
+        <item quantity="one">%d processo recarregado a quente</item>
+        <item quantity="many">%d de processos recarregados a quente</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">%d processos a recarregar a quente</item>
+        <item quantity="one">%d processo a recarregar a quente</item>
+        <item quantity="many">%d de processos a recarregar a quente</item>
+    </plurals>
+</resources>

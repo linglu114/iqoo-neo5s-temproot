@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Atingeți notificarea pentru a deschide managerul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed încărcat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Confirmați?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Toate modulele sunt dezactivate</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Toate modulele Xposed sunt indisponibile până la următoarea repornire</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed este în modul de siguranță</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Modulul Xposed nu este încă activat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s a fost instalat, dar nu este încă activat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s a fost instalat la utilizatorul %2$s, dar nu este încă activat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Actualizarea modulului este completă</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Nu întrebați niciodată</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Înapoi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Mod de siguranță</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Dezactivează toate modulele</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Deschide managerul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Repornește</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Aprobați</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Cerere de domeniu de aplicare</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Refuzați</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">Stare LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s a fost activat, atingeți pentru a configura domeniul de aplicare</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Modul Xposed activat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s de pe utilizatorul %2$s solicită adăugarea %3$s în domeniul său de aplicare.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Cerere de domeniu de aplicare</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Activează modulul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s a fost actualizat, vă rugăm să forțați oprirea și repornirea aplicațiilor din domeniul său de aplicare</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s a fost actualizat, deoarece domeniul de aplicare conține frameworkul de sistem, este necesară o repornire pentru a aplica modificările</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s a fost actualizat, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s a fost actualizat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Modulul Xposed a fost actualizat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Modulul Xposed a fost actualizat, este necesară repornirea sistemului</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Auf die Benachrichtigung tippen, um den Manager zu öffnen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed geladen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Bestätigen?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Alle Module sind deaktiviert</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Alle Xposed-Module sind bis zum nächsten Neustart nicht verfügbar</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed befindet sich im abgesicherten Modus</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Das Xposed-Modul ist noch nicht aktiviert</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s wurde installiert, ist aber noch nicht aktiviert</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s wurde unter dem Benutzer %2$s installiert, ist aber noch nicht aktiviert</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Modulaktualisierung abgeschlossen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Niemals fragen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Zurück</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Abgesicherter Modus</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Alle Module deaktivieren</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Manager öffnen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Neustart</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Genehmigen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Scope-Anfrage</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Ablehnen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosed-Status</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s wurde aktiviert, tippen Sie, um den Scope einzurichten</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed-Modul aktiviert</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s bei Benutzer %2$s bittet darum, %3$s zu seinem Scope hinzuzufügen.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Scope-Anfrage</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Modul aktivieren</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s wurde aktualisiert, bitte erzwingen Sie das Beenden der Apps in seinem Scope und starten Sie sie neu</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s wurde aktualisiert, da der Scope das System-Framework enthält, ist ein Neustart erforderlich, damit die Änderungen übernommen werden</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s wurde aktualisiert, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s wurde aktualisiert</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Xposed-Modul aktualisiert</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposed-Modul aktualisiert, Systemneustart erforderlich</string>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d модуля будут отключены Это действие нельзя отменить</item>
+        <item quantity="one">%d модуль будет отключён Это действие нельзя отменить</item>
+        <item quantity="few">%d модуля будут отключены Это действие нельзя отменить</item>
+        <item quantity="many">%d модулей будут отключены Это действие нельзя отменить</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d модуля отключено</item>
+        <item quantity="one">%d модуль отключён</item>
+        <item quantity="few">%d модуля отключено</item>
+        <item quantity="many">%d модулей отключено</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">%d процесса не удалось перезагрузить в горячем режиме</item>
+        <item quantity="one">%d процесс не удалось перезагрузить в горячем режиме</item>
+        <item quantity="few">%d процесса не удалось перезагрузить в горячем режиме</item>
+        <item quantity="many">%d процессов не удалось перезагрузить в горячем режиме</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">%d процесса перезагружено в горячем режиме</item>
+        <item quantity="one">%d процесс перезагружен в горячем режиме</item>
+        <item quantity="few">%d процесса перезагружено в горячем режиме</item>
+        <item quantity="many">%d процессов перезагружено в горячем режиме</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">%d процесса перезагружается в горячем режиме</item>
+        <item quantity="one">%d процесс перезагружается в горячем режиме</item>
+        <item quantity="few">%d процесса перезагружаются в горячем режиме</item>
+        <item quantity="many">%d процессов перезагружаются в горячем режиме</item>
+    </plurals>
+</resources>

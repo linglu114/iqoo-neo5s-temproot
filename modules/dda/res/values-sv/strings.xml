@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Tryck på meddelandet för att öppna hanteraren</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed laddad</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Bekräfta?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Alla moduler har inaktiverats</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Alla Xposed-moduler är otillgängliga till nästa omstart</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed är i säkert läge</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Xposed-modulen är inte aktiverad än</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s har installerats, men är ännu inte aktiverad.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s har installerats för användaren %2$s, men är ännu inte aktiverad.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Moduluppdatering slutförd</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Fråga aldrig</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Tillbaka</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Säkert läge</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Inaktivera alla moduler</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Öppna hanteraren</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Starta om</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Godkänn</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Begäran om omfattning</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Avvisa</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosed-status</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s har aktiverats, tryck för att ställa in omfattningen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed-modulen har aktiverats</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s på användare %2$s begär att %3$s ska läggas till i dess omfattning.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Begäran om omfattning</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Aktivera modul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s har uppdaterats. Tvinga att avsluta och starta om apparna i dess omfattning</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s har uppdaterats. Eftersom omfattningen innehåller systemramverket krävs en omstart för att tillämpa ändringarna</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s har uppdaterats, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s har uppdaterats</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Xposed-modul uppdaterad</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposed-modul uppdaterad, systemomstart krävs</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">කළමනාකරු විවෘත කිරීමට දැනුම්දීම තට්ටු කරන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed පටවා ඇත</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">තහවුරු කරන්නද?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">සියලු මොඩියුල අක්‍රීය කර ඇත</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">ඊළඟ පුනරාරම්භය දක්වා සියලු Xposed මොඩියුල භාවිතයට නොගත හැක</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed ආරක්ෂිත ප්‍රකාරයේ පවතී</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Xposed මොඩියුලය තවම සක්‍රිය කර නැත</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s ස්ථාපනය කර ඇත, නමුත් තවමත් සක්රිය කර නැත</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s පරිශීලක %2$s වෙත ස්ථාපනය කර ඇත, නමුත් තවමත් සක්‍රිය කර නොමැත</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">මොඩියුල යාවත්කාලීන කිරීම සම්පූර්ණයි</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">කිසිවිටෙක නොඅසන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">ආපසු</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">ආරක්ෂිත ප්‍රකාරය</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">සියලු මොඩියුල අක්‍රීය කරන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">කළමනාකරු විවෘත කරන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">පුනරාරම්භ කරන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">අනුමත කරන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">විෂය පථය ඉල්ලීම</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">ප්රතික්ෂේප කරන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosed තත්ත්වය</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s සක්‍රිය කර ඇත, විෂය පථය සැකසීමට තට්ටු කරන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed මොඩියුලය සක්‍රිය කර ඇත</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">පරිශීලක %2$s හි %1$s එහි විෂය පථයට %3$s එකතු කරන ලෙස ඉල්ලා සිටී.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">විෂය පථය ඉල්ලීම</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">මොඩියුලය සක්‍රිය කරන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s යාවත්කාලීන කර ඇත, කරුණාකර එහි විෂය පථය තුළ යෙදුම් බලෙන් නවත්වා යළි අරඹන්න</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s යාවත්කාලීන කර ඇත, විෂය පථයේ පද්ධති රාමුව අඩංගු බැවින්, වෙනස්කම් යෙදීමට පුනරාරම්භ කිරීම අවශ්‍ය වේ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s යාවත්කාලීන කරන ලදී, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s යාවත්කාලීන කරන ලදී</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Xposed මොඩියුලය යාවත්කාලීන කරන ලදී</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposed මොඩියුලය යාවත්කාලීන කරන ලදි, පද්ධතිය පුනරාරම්භ කිරීම අවශ්‍යයි</string>
+</resources>

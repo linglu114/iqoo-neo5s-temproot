@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">Es desactivaran %d mòduls Aquesta operació no es pot desfer</item>
+        <item quantity="one">Es desactivarà %d mòdul Aquesta operació no es pot desfer</item>
+        <item quantity="many">Es desactivaran %d mòduls Aquesta operació no es pot desfer</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d mòduls estan desactivats</item>
+        <item quantity="one">%d mòdul està desactivat</item>
+        <item quantity="many">%d mòduls estan desactivats</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">Ha fallat la recàrrega en calent de %d processos</item>
+        <item quantity="one">Ha fallat la recàrrega en calent de %d procés</item>
+        <item quantity="many">Ha fallat la recàrrega en calent de %d processos</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">"S'han recarregat en calent %d processos"</item>
+        <item quantity="one">"S'ha recarregat en calent %d procés"</item>
+        <item quantity="many">"S'han recarregat en calent %d processos"</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">"S'estan recarregant en calent %d processos"</item>
+        <item quantity="one">"S'està recarregant en calent %d procés"</item>
+        <item quantity="many">"S'estan recarregant en calent %d processos"</item>
+    </plurals>
+</resources>

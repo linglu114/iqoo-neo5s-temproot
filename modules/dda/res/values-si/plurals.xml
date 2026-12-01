@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d මොඩියුල අක්‍රීය වනු ඇත මෙම ක්‍රියාව අහෝසි කළ නොහැක</item>
+        <item quantity="one">%d මොඩියුලයක් අක්‍රීය වනු ඇත මෙම ක්‍රියාව අහෝසි කළ නොහැක</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d මොඩියුල අක්‍රීය කර ඇත</item>
+        <item quantity="one">%d මොඩියුලයක් අක්‍රීය කර ඇත</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">ක්‍රියාවලි %dක උණුසුම් යළි පූරණය අසාර්ථක විය</item>
+        <item quantity="one">ක්‍රියාවලි %dක උණුසුම් යළි පූරණය අසාර්ථක විය</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">ක්‍රියාවලි %dක් උණුසුම් යළි පූරණය කරන ලදී</item>
+        <item quantity="one">ක්‍රියාවලි %dක් උණුසුම් යළි පූරණය කරන ලදී</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">ක්‍රියාවලි %dක් උණුසුම් යළි පූරණය වෙමින් පවතී</item>
+        <item quantity="one">ක්‍රියාවලි %dක් උණුසුම් යළි පූරණය වෙමින් පවතී</item>
+    </plurals>
+</resources>

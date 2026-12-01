@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d ماژول غیرفعال خواهد شد این عملیات قابل بازگشت نیست</item>
+        <item quantity="one">%d ماژول غیرفعال خواهد شد این عملیات قابل بازگشت نیست</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d ماژول غیرفعال است</item>
+        <item quantity="one">%d ماژول غیرفعال است</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">بارگذاری مجدد داغ %d فرایند انجام نشد</item>
+        <item quantity="one">بارگذاری مجدد داغ %d فرایند انجام نشد</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">%d فرایند به‌صورت داغ بارگذاری مجدد شد</item>
+        <item quantity="one">%d فرایند به‌صورت داغ بارگذاری مجدد شد</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">%d فرایند در حال بارگذاری مجدد داغ است</item>
+        <item quantity="one">%d فرایند در حال بارگذاری مجدد داغ است</item>
+    </plurals>
+</resources>

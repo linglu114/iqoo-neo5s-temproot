@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Dodirnite obavijest da otvorite upravitelja</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed je učitan</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Potvrditi?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Svi moduli su onemogućeni</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Svi Xposed moduli nedostupni su do sljedećeg ponovnog pokretanja</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed je u sigurnom načinu rada</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Xposed modul još nije aktiviran</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s je instaliran, ali još nije aktiviran</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s je instaliran korisniku %2$s, ali još nije aktiviran</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Ažuriranje modula dovršeno</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Nikad ne pitaj</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Natrag</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Sigurni način rada</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Onemogući sve module</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Otvori upravitelja</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Ponovno pokreni</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Odobriti</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Zahtjev za opseg</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Poreći</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosed status</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s je omogućen, dodirnite za postavljanje opsega</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed modul omogućen</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s na korisniku %2$s zahtijeva dodavanje %3$s svom opsegu.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Zahtjev za opseg</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Aktiviraj modul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s je ažuriran, prisilno zaustavite i ponovno pokrenite aplikacije u njegovom opsegu</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s je ažuriran, budući da opseg sadrži System Framework, potrebno je ponovno pokretanje za primjenu promjena</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s je ažuriran, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s je ažuriran</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Modul Xposed ažuriran</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposed modul je ažuriran, potrebno je ponovno pokretanje sustava</string>
+</resources>

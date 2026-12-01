@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Докоснете известието, за да отворите мениджъра</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed заредени</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Потвърждаване?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Всички модули са деактивирани</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Всички Xposed модули са недостъпни до следващото рестартиране</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed е в безопасен режим</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Модулът Xposed все още не е активиран</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s е инсталиран, но все още не е активиран</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s е инсталиран на потребител %2$s, но все още не е активиран</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Актуализация на модула е завършена</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Никога не питайте</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Назад</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Безопасен режим</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Деактивиране на всички модули</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Отваряне на мениджъра</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Рестартиране</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Одобряване на</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Искане за обхват</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Отказ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">Статус LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s е разрешен, докоснете, за да настроите обхвата</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed модулът е разрешен</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s при заявки от страна на потребителя %2$s за добавяне на %3$s към неговия обхват.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Заявка за обхват</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Активиране на модула</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s е актуализиран, моля, спрете принудително и рестартирайте приложенията в неговия обхват</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s е актуализиран, тъй като обхватът съдържа системната рамка, необходимо е рестартиране, за да се приложат промените</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s е актуализиран, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s е актуализиран</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Актуализиран модул Xposed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Актуализиран модул Xposed, изисква се рестартиране на системата</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Націсніце на апавяшчэнне, каб адкрыць менеджар</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed загружаны</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Пацвердзіць?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Усе модулі адключаны</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Усе модулі Xposed недаступныя да наступнай перазагрузкі</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed знаходзіцца ў бяспечным рэжыме</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Модуль Xposed яшчэ не актываваны</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s быў усталяваны, але яшчэ не актываваны</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s быў усталяваны для карыстальніка %2$s, але яшчэ не актываваны</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Абнаўленне модуля завершана</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Ніколі не пытацца</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Назад</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Бяспечны рэжым</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Адключыць усе модулі</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Адкрыць менеджар</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Перазагрузіць</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Зацвердзіць</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Запыт вобласці дзеяння</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Адмовіць</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">Стан LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s уключана, націсніце, каб наладзіць вобласць дзеяння</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Модуль Xposed уключаны</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s ад карыстальніка %2$s запытвае даданне %3$s у яго вобласць дзеяння.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Запыт на вобласць дзеяння</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Актываваць модуль</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s быў абноўлены, калі ласка, прымусова спыніце і перазапусціце прыкладанні ў яго вобласці дзеяння</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s быў абноўлены, паколькі вобласць дзеяння змяшчае сістэмны фрэймворк, для прымянення змяненняў патрабуецца перазагрузка</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s быў абноўлены, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s быў абноўлены</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Модуль Xposed абноўлены</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Модуль Xposed абноўлены, патрабуецца перазагрузка сістэмы</string>
+</resources>

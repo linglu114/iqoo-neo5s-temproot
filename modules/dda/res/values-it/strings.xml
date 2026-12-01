@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Tocca la notifica per aprire il manager</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed caricato</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Confermi?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Tutti i moduli sono stati disabilitati</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Tutti i moduli Xposed non sono disponibili fino al prossimo riavvio</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed è in modalità provvisoria</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Il modulo Xposed non è ancora attivo</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s è stato installato, ma non è ancora attivo</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">"%1$s è stato installato sull'utente %2$s, ma non è ancora attivo"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Aggiornamento del modulo completato</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Non chiedere mai</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Indietro</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Modalità provvisoria</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Disabilita tutti i moduli</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Apri il manager</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Riavvia</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Approva</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Richiesta di ambito</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Rifiuta</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">Stato LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">"%s è stato abilitato, tocca per configurare l'ambito"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Modulo Xposed abilitato</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">"%1$s sull'utente %2$s richiede di aggiungere %3$s al suo ambito."</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Richiesta di ambito</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Attiva il modulo</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">"%s è stato aggiornato, forza l'interruzione e riavvia le applicazioni nel suo ambito"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">"%s è stato aggiornato. Poiché l'ambito contiene il framework di sistema, è necessario riavviare per applicare le modifiche"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s è stato aggiornato, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s è stato aggiornato</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Modulo Xposed aggiornato</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Modulo Xposed aggiornato, è necessario il riavvio del sistema</string>
+</resources>

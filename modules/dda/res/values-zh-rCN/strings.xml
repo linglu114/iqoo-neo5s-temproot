@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">，</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">点按通知以打开管理器</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed 已加载</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">确认？</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">所有模块已被禁用</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">所有 Xposed 模块不可用，直到下次重新启动</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed 处于安全模式</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Xposed 模块尚未激活</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s 已安装，但尚未激活</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s 已安装到用户 %2$s，但尚未激活</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">模块更新完成</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">不再询问</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">返回</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">安全模式</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">禁用所有模块</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">打开管理器</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">重新启动</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">允许</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">作用域请求</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">拒绝</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosed 状态</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s 已启用，点按以设置作用域</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed 模块已启用</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">用户 %2$s 上的 %1$s 请求将 %3$s 添加至其作用域。</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">作用域请求</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">激活模块</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s 已更新，请强行停止并重新打开其作用域内的应用</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s 已更新，由于作用域包含系统框架，需重新启动以应用更改</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s 已更新，%2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s 已更新</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Xposed 模块已更新</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposed 模块已更新，需要重新启动</string>
+</resources>

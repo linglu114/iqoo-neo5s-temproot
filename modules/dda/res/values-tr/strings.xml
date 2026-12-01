@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Yöneticiyi açmak için bildirime dokunun</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed yüklendi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Onaylıyor musunuz?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Tüm modüller devre dışı</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Tüm Xposed modülleri bir sonraki yeniden başlatmaya kadar kullanılamaz</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed güvenli modda</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Xposed modülü henüz etkinleştirilmedi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s yüklendi ama henüz etkinleştirilmedi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s, %2$s kullanıcısına yüklendi ama henüz etkinleştirilmedi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Modül güncellemesi tamamlandı</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Bir daha sorma</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Geri</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Güvenli mod</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Tüm modülleri devre dışı bırak</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Yöneticiyi aç</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Yeniden başlat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Onayla</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Kapsam talebi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Reddet</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosed durumu</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s etkinleştirildi, kapsamı ayarlamak için dokunun</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposed modülü etkinleştirildi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%2$s kullanıcısındaki %1$s, %3$s uygulamasını kapsamına eklemek istiyor</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Kapsam Talebi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Modülü etkinleştir</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s güncellendi, lütfen kapsamındaki uygulamaları zorla durdurup yeniden başlatın.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">"%s güncellendi. Kapsamı Sistem Çerçevesi'ni içerdiğinden değişikliklerin uygulanması için yeniden başlatın."</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s güncellendi, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s güncellendi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Xposed modülü güncellendi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposed modülü güncellendi, sistemin yeniden başlatılması gerekiyor</string>
+</resources>

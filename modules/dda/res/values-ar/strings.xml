@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">،</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">اضغط على الإشعار لفتح مدير الطفيليات</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">تم تحميل LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">تأكيد؟</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">جميع الإضافات معطلة</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">جميع إضافات Xposed غير متوفرة حتى إعادة التشغيل القادمة</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed في الوضع الامن</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">إضافة Xposed لم يتم تفعيلها بعد</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">تم تثبيت %1$s ولكن لم يتم تفعيله بعد</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">تم تثبيت %1$s إلى المستخدم %2$s، ولكن لم يتم تفعيله بعد</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">اكتمل تحديث الإضافة</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">لا تسأل مجددا</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">رجوع</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">الوضع الامن</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">تعطيل جميع الإضافات</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">فتح مدير الطفيليات</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">إعادة التشغيل</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">سماح</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">طلب مجال</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">رفض</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">حالة LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">تم تفعيل %s، اضغط لإعداد المجال</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">تم تفعيل إضافة Xposed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">الإضافة %1$s في المستخدم %2$s تطلب إضافة %3$s إلى المجال الخاص بها.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">طلب مجال</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">تفعيل الإضافة</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">تم تحديث %s، يرجى عمل إيقاف إجباري للتطبيقات في مجالها ثم إعادة تشغيلها.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">تم تحديث %s، بما أن إطار عمل النظام تم تحديده كمجال، ستكون إعادة التشغيل مطلوبة لتنفيذ التغييرات</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s تم تحديثه، %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">تم تحديث %s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">تم تحديث إضافة Xposed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">تم تحديث إضافة Xposed، إعادة تشغيل النظام مطلوبة</string>
+</resources>

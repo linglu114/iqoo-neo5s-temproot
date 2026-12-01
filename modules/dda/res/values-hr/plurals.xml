@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d modula bit će onemogućeno Ovaj se postupak ne može poništiti</item>
+        <item quantity="one">%d modul bit će onemogućen Ovaj se postupak ne može poništiti</item>
+        <item quantity="few">%d modula bit će onemogućena Ovaj se postupak ne može poništiti</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d modula je onemogućeno</item>
+        <item quantity="one">%d modul je onemogućen</item>
+        <item quantity="few">%d modula su onemogućena</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">Vruće ponovno učitavanje %d procesa nije uspjelo</item>
+        <item quantity="one">Vruće ponovno učitavanje %d procesa nije uspjelo</item>
+        <item quantity="few">Vruće ponovno učitavanje %d procesa nije uspjelo</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">%d procesa vruće ponovno učitano</item>
+        <item quantity="one">%d proces vruće ponovno učitan</item>
+        <item quantity="few">%d procesa vruće ponovno učitana</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">%d procesa se vruće ponovno učitava</item>
+        <item quantity="one">%d proces se vruće ponovno učitava</item>
+        <item quantity="few">%d procesa se vruće ponovno učitavaju</item>
+    </plurals>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Halduri avamiseks puudutage märguannet</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed laaditud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Kas kinnitada?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Kõik moodulid on keelatud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Kõik Xposedi moodulid on kuni järgmise taaskäivitamiseni kättesaamatud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed on turvarežiimis</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">Xposedi moodul ei ole veel aktiveeritud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s on paigaldatud, kuid ei ole veel aktiveeritud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s on paigaldatud kasutajale %2$s, kuid ei ole veel aktiveeritud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Mooduli uuendamine lõpetatud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">Ära küsi enam</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Tagasi</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Turvarežiim</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Keela kõik moodulid</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Ava haldur</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Taaskäivita</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Kinnita</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Ulatuse taotlus</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Keela</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">LSPosedi staatus</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s on lubatud, puudutage ulatuse seadistamiseks</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Xposedi moodul on lubatud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s kasutaja %2$s juures taotleb %3$s lisamist oma ulatusse.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Ulatuse taotlus</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Aktiveeri moodul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s on uuendatud, sundpeatage ja taaskäivitage rakendused, mis kuuluvad selle ulatusse.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s on uuendatud, kuna ulatus sisaldab süsteemi raamistikku, on muudatuste rakendamiseks vajalik taaskäivitamine</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s on uuendatud, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s on uuendatud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Xposedi moodul uuendatud</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Xposedi moodul uuendatud, süsteemi taaskäivitamine on vajalik</string>
+</resources>

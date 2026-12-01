@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Toca la notificación para abrir el gestor</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed cargado</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">¿Confirmar?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Todos los módulos están desactivados</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Ningún módulo Xposed estará disponible hasta el próximo reinicio</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed está en modo seguro</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">El módulo Xposed aún no está activado</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s ha sido instalado, pero aún no está activado</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">%1$s ha sido instalado para el usuario %2$s, pero aún no está activado</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">Actualización del módulo completada</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">No volver a preguntar</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Atrás</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Modo seguro</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Desactivar todos los módulos</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Abrir el gestor</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Reiniciar</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Aprobar</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">Solicitud de ámbito</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Denegar</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">Estado de LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s ha sido activado, toca para configurar el ámbito</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Módulo Xposed activado</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s en el usuario %2$s solicita añadir %3$s a su ámbito.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">Solicitud de ámbito</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Activar módulo</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s ha sido actualizado; fuerza la detención y reinicia las aplicaciones de su ámbito</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s ha sido actualizado; dado que el ámbito contiene el Framework del sistema, es necesario reiniciar para aplicar los cambios</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s ha sido actualizado, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s ha sido actualizado</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Módulo Xposed actualizado</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Módulo Xposed actualizado, es necesario reiniciar el sistema</string>
+</resources>

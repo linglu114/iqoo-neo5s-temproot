@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020000">
+        <item quantity="other">%d модула ще бъдат деактивирани Тази операция не може да бъде отменена</item>
+        <item quantity="one">%d модул ще бъде деактивиран Тази операция не може да бъде отменена</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020001">
+        <item quantity="other">%d модула са деактивирани</item>
+        <item quantity="one">%d модул е деактивиран</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020002">
+        <item quantity="other">%d процеса не се презаредиха горещо</item>
+        <item quantity="one">%d процес не се презареди горещо</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020003">
+        <item quantity="other">%d процеса горещо презаредени</item>
+        <item quantity="one">%d процес горещо презареден</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f020004">
+        <item quantity="other">%d процеса се презареждат горещо</item>
+        <item quantity="one">%d процес се презарежда горещо</item>
+    </plurals>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">Toca la notificació per obrir el gestor</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed carregat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">Confirmes?</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">Tots els mòduls estan desactivats</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">Tots els mòduls Xposed no estaran disponibles fins al proper reinici</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed està en mode segur</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">El mòdul Xposed encara no està activat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">"%1$s s'ha instal·lat, però encara no està activat"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">"%1$s s'ha instal·lat a l'usuari %2$s, però encara no està activat"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">"S'ha completat l'actualització del mòdul"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">No preguntis mai</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">Enrere</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">Mode segur</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">Desactiva tots els mòduls</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">Obre el gestor</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">Reinicia</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">Aprova</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">"Sol·licitud d'àmbit"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">Denega</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">Estat LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">"%s s'ha activat, toqueu per configurar l'àmbit"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">Mòdul Xposed activat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">"%1$s a l'usuari %2$s demana d'afegir %3$s al seu àmbit."</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">"Sol·licitud d'àmbit"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">Activa el mòdul</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">"%s s'ha actualitzat, si us plau, força l'aturada i reinicia les aplicacions del seu àmbit"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">"%s s'ha actualitzat, ja que l'àmbit conté el marc del sistema, cal reiniciar per aplicar els canvis"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">"%1$s s'ha actualitzat, %2$s"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">"%s s'ha actualitzat"</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">Mòdul Xposed actualitzat</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">Mòdul Xposed actualitzat, cal reiniciar el sistema</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f030000">,</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030001">แตะการแจ้งเตือนเพื่อเปิดตัวจัดการ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030002">LSPosed โหลดแล้ว</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030003">ยืนยันหรือไม่</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030004">โมดูลทั้งหมดถูกปิดใช้งานแล้ว</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030005">โมดูล Xposed ทั้งหมดจะใช้งานไม่ได้จนกว่าจะรีบูตในครั้งถัดไป</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030006">LSPosed อยู่ในโหมดปลอดภัย</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030007">โมดูล Xposed ยังไม่ได้เปิดใช้งาน</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030008">%1$s ถูกติดตั้งแล้ว แต่ยังไม่ได้เปิดใช้งาน</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030009">ติดตั้ง %1$s ให้กับผู้ใช้แล้ว %2$s แต่ยังไม่ได้เปิดใช้งาน</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000a">การอัปเดตโมดูลเสร็จสมบูรณ์</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000b">ไม่ต้องถามอีก</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000c">กลับ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000d">โหมดปลอดภัย</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000e">ปิดใช้งานโมดูลทั้งหมด</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03000f">เปิดตัวจัดการ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030010">รีบูต</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030011">อนุมัติ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030012">คำขอขอบเขต</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030013">ปฏิเสธ</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030014">สถานะ LSPosed</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030015">%s เปิดใช้งานแล้ว แตะเพื่อตั้งค่าขอบเขต</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030016">เปิดใช้งานโมดูล Xposed แล้ว</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030017">%1$s บนผู้ใช้ %2$s ขอเพิ่ม %3$s เข้าในขอบเขตของตน</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030019">คำขอขอบเขต</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001a">เปิดใช้งานโมดูล</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001b">%s ได้รับการอัปเดตแล้ว โปรดบังคับหยุดและรีสตาร์ทแอปในขอบเขตของโมดูล</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001c">%s ได้รับการอัปเดตแล้ว เนื่องจากขอบเขตมีเฟรมเวิร์กระบบ จึงจำเป็นต้องรีบูตเพื่อให้การเปลี่ยนแปลงมีผล</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001d">%1$s ได้รับการอัปเดตแล้ว %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001e">%s ได้รับการอัปเดตแล้ว</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f03001f">โมดูล Xposed อัปเดตแล้ว</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f030020">โมดูล Xposed อัปเดตแล้ว จำเป็นต้องรีบูตระบบ</string>
+</resources>
