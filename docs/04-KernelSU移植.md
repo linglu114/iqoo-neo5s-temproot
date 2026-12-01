@@ -166,26 +166,92 @@ dmesg: hello54: init
 加载器 `ghostlock/absmod.c`：root 下先把 `/proc/kallsyms` 里能查到的未定义符号改成
 `SHN_ABS` + 绝对地址（绕过 `__versions`/导出表限制），再 `syscall(__NR_init_module)`。
 
-**实测探针输出（v19/v20）**：
+### 6.1 崩点沿调用链逐层下沉（v19 → v29）
+
+| 枪次 | 探针最后一行 | 结论 |
+|---|---|---|
+| v19/v20 | `P05 after selinux_inode_init` | 崩在 `ksu_syscall_hook_init()` |
+| v22 | `P55 after find_ni_syscall_slots` | 崩在 `ksu_syscall_table_hook()` → `ksu_patch_text()` |
+| v26 | `P60 patch_text enter` | 崩在 `stop_machine()` 内（回调未执行） |
+| v28 | `P62 nosync enter` | 崩在 `phys_from_virt()`（init_mm 页表 walk） |
+| **v29** | **`P22 after load_allow_list`** | **`ksu_patch_text` 全通**（P60→P67→P56→P06），崩点推进到 `ksu_syscall_hook_manager_init()` |
+
+**v29 的完整探针（决定性）**：
 
 ```
-P01 enter
-P02 prepare_creds called
-P03 before symres
-P04 after symres
-P05 after selinux_inode_init
+P60 patch_text enter a=ffffffed2f30f268 b=8 c=1
+P62 nosync enter a=ffffffed2f30f268 b=8 c=1
+P63a kimage_voffset a=ffffffec8d200000 c=a210f268
+P63 after phys a=a210f268
+P64 after fixmap a=fffffffefe5fe268 b=a210f268
+P65 after copy a=0
+P66 after clear a=0
+P67 after nosync a=0
+P56 dispatcher installed
+P06 after syscall_hook_init
+P07..P22 (module_blacklist / feature_init / sulog / adb_root / lsm_hook /
+         selinux_hide / shell_su_adb_only / supercalls / app_profile /
+         late load branch / apply_rules / cache_sid / setup_ksu_cred /
+         escape_to_root / allowlist_init / load_allow_list)
 <这里 panic>
 ```
 
-对应 `~/ksunext/kernel/core/init.c`：
+### 6.2 两个已解决的关键实现问题
 
-```c
-177:  KSU_P("P05 after selinux_inode_init");
-184:  ksu_syscall_hook_init();          // ← 崩在这一句
-185:  KSU_P("P06 after syscall_hook_init");
-```
+1. **不能用内核自带的 `aarch64_insn_patch_text`。**
+   5.4 `arch/arm64/kernel/insn.c` 的 `patch_map()` 对非 image 地址走
+   `vmalloc_to_page()`，而 `sys_call_table` 在 `.rodata`（线性映射），
+   得到 NULL 后 `BUG_ON(!page)` ⇒ 必崩（v23 实测停在同一处）。
+   必须走自己的 fixmap 路径。
+2. **不能用 `phys_from_virt()`（init_mm 页表 walk）。**
+   本机它在 walk 里崩（v28 坐实：P62 有、P63 无）。改用设备导出的
+   `kimage_voffset` 变量直算：`phy = virt - kimage_voffset`。
+   实测 `kimage_voffset = 0xffffffec8d200000`，`sys_call_table` 运行时
+   `0xffffffed2f30f268` ⇒ `phy = 0xa210f268`（1GB 以内的低物理地址，合理）。
+   补丁脚本：`ghostlock/patch_phy_via_kimage.py`。
 
-⇒ **`ksu_syscall_hook_init()` 是当前唯一阻塞点**（声明在 `hook/syscall_hook.h:50`）。
+### 6.3 supercall 通道：kprobe 方案实测不可用（v45–v48）
+
+`ksud` 拿 fd 的方式**不经过 sys_call_table**：`userspace/ksud/src/ksucalls.rs` 的
+`init_driver_fd()` 直接 `syscall(SYS_reboot, KSU_INSTALL_MAGIC1, KSU_INSTALL_MAGIC2, 0, &fd)`，
+内核侧靠 `supercall.c` 里的 **kprobe**（`reboot_kp.symbol_name = __arm64_sys_reboot`）
+在 `reboot_handler_pre` 里匹配 magic，再用 `task_work_add(..., TWA_RESUME)` 装上 fd。
+
+实测结论（全部有日志）：
+
+| 枪次 | 结果 | 依据 |
+|---|---|---|
+| v45 | 模块加载成功但读不到 /proc/modules | KSU init 末尾 `setenforce(true)` 把 SELinux 翻回 Enforcing，关掉了窗口 |
+| v46 | `absmod rc=0` / `init_module OK` / 模块 Live / SELinux 保持 Permissive | 补丁 `-DKSU_KEEP_PERMISSIVE`（`ghostlock/patch_keep_permissive.py`，按行号包住 `core/init.c` 248–252 行） |
+| v47 | dmesg 有 `reboot kprobe registered successfully`，kstest 仍 `NO_FD`（`reboot rc=-1 errno=22`） | kprobe 注册成功 ≠ handler 被调用 |
+| **v48** | 给 `reboot_handler_pre` 加**无条件** `pr_info`，用户态连调两次正确 magic 的 reboot，**探针一行都没有** | **kprobe handler 从未被调用** ⇒ 5.4.281 上这条路不可用 |
+
+已排除三种可能：magic 传错（`kstest.c` 常量与内核一致）、符号名错（`__arm64_sys_reboot` 存在）、
+函数入口错（反汇编确认第一参数就是用户 `pt_regs`）。**未查明** vivo 内核为何不触发该 kprobe。
+
+### 6.4 直接改 sys_call_table 表项（v49–v50，进行中）
+
+既然 tracepoint + dispatcher 路径崩、kprobe 不触发，就绕开两者：**直接把 `sys_call_table`
+里 6 个表项换成自己的 wrapper**，wrapper 调 KSU 的 hook，hook 内部经 `ksu_direct_call_orig`
+调回原函数（原指针在 patch 前保存到 `ksu_direct_orig[]`）。
+
+- 抓 6 个 syscall：`setresuid` / `execve` / `execveat` / `newfstatat` / `faccessat` / **`reboot`**（reboot 用来接 supercall）。
+- `ghostlock/patch_direct_hook.py`：把 `hook/syscall_event_bridge.c`(4 处)、`feature/sucompat.c`(6 处)、
+  `preinit/preinit.c`(2 处) 的 `ksu_syscall_table[orig_nr](regs)` 全换成 `ksu_direct_call_orig(orig_nr, regs)`。
+- `ghostlock/patch_direct_hook2.py`：在 `hook/arm64/syscall_hook.c` 末尾生成
+  `ksu_direct_orig[]` / `ksu_direct_active` / `ksu_direct_wrappers[]` / `ksu_direct_hooks_init()`；
+  `supercall.c` 新增 `ksu_supercall_reboot()`（用 `PT_REGS_PARM1/2/4` 取 magic，匹配则 `task_work` 装 fd）。
+- `ghostlock/patch_direct_manager.py`：把 `hook/syscall_hook_manager.c` 的
+  「5 行 `ksu_register_syscall_hook` + tracepoint 注册」整块包进
+  `#ifdef KSU_DIRECT_TABLE_HOOK ... #else ... #endif`，direct 分支只调 `ksu_direct_hooks_init()`。
+
+**v49 的教训（重要）**：`patch_direct_hook.py` 对 `syscall_hook_manager.c` 的替换**静默失败**
+（`grep KSU_DIRECT_TABLE_HOOK` 在 manager 里为 0），导致 v49 实际仍走 tracepoint 老路、行为等同 v41。
+**补丁脚本改完必须 grep 验证**，不能只看编译通过。
+
+**v50**：修正 manager 补丁后重编（412864 B，172 个未定义符号），但这一枪**打靶在相 1 就 panic**
+（`[h] #2 相1 即将 punch` → `[W] sen 相1(...)` → `PR RC=255`），absmod 根本没执行到，
+所以 **direct hook 方案尚未被实测**。GhostLock 打靶本身有随机失败率（v35 也失败过），需重打。
 
 ---
 
@@ -214,5 +280,9 @@ aarch64-linux-gnu-nm -u ksu-build/kernelsu_dev.ko | wc -l                       
 | 编译通过（clang11 + LTO + CFI，5.4 内核树） | ✅ |
 | this_module 布局匹配设备 | ✅（hello 证明） |
 | 加载并跳进 init 函数 | ✅ |
-| init 走到 P05 | ✅ |
-| init 走到 P06（`ksu_syscall_hook_init` 返回） | ❌ **panic** |
+| `ksu_syscall_hook_init` 全程（表 patch + dispatcher 安装） | ✅（v29，kimage_voffset 方案） |
+| init 完整走完 P30 | ✅（v39/v40，跳过 syscall hook 时） |
+| 模块常驻不崩 | ✅（v40/v46，`kernelsu ... Live`） |
+| tracepoint + dispatcher 路径 | ❌ 生效即 panic（v41–v43） |
+| reboot kprobe 接 supercall | ❌ handler 从不触发（v48） |
+| direct 表项 hook 方案 | ⏳ 已编译（v50 412864 B），打靶相 1 随机 panic，**未测到** |

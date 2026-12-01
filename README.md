@@ -20,11 +20,14 @@
 | 设备 `struct module` 真实布局（0x3c0，非源码 0x380） | ✅ 反汇编坐实 | 见 `docs/04-KernelSU移植.md` |
 | clang11 + LTO + CFI 模块能被设备加载并执行 init | ✅ hello 正对照 | `ghostlock/run_v15b.log` |
 | KernelSU-Next v3.4.2 移植到 5.4 并编译成功 | ✅ | `ksu-build/kernelsu_dev.ko` |
-| **kernelsu.ko 加载后执行 init 成功** | ❌ **卡在 `ksu_syscall_hook_init()`** | `docs/04` 第 6 节 |
+| kernelsu.ko 加载并常驻 | ✅ v40/v46（`kernelsu ... Live`） | `ghostlock/run_v40.log` |
+| KernelSU init 完整走完（跳过 syscall hook 时） | ✅ v39/v40 探针 P30 | `docs/04` §6.1 |
+| syscall 拦截通道（tracepoint / kprobe / direct 表项） | ⏳ tracepoint 崩、kprobe 不触发、direct 未实测 | `docs/04` §6.3–§6.4 |
 | 免电脑（手机端自助）提权 + 管理器接管 | ⏳ 方案已定，未实施 | `docs/05-下一步.md` |
 
-**一句话结论**：临时 root 已稳定可用；KernelSU 内核模块的 ABI/CFI 硬墙已全部打通
-（hello 模块能加载执行），现在的唯一阻塞点是 KSU 自身的 `ksu_syscall_hook_init()` 在 5.4 上崩。
+**一句话结论**：临时 root 已稳定可用；KernelSU 内核模块的 ABI/CFI 硬墙已全部打通，
+模块能加载、init 能完整走完。现在卡在「syscall 拦截通道」：tracepoint 路径生效即崩，
+reboot kprobe 从不触发，direct 表项 hook 已实现但尚未实测成功。
 
 ---
 
