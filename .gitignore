@@ -40,3 +40,8 @@ coolapk-out/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# --- 构建中间产物与构建日志（可重建）---
+ghostlock/build/
+ghostlock/build_*.log
+ghostlock/*.o
