@@ -34,6 +34,8 @@
 | Xposed 框架（Vector v2.1 / 3073）注入 system_server | ✅ | `docs/06`、`vec_status_fixed.png` |
 | Xposed 模块真正加载（Fake Location 2.1.6 进 system_server） | ✅ | `docs/06` §5.1 |
 | Dex 优化器包装（dex2oat wrapper）可用 | ✅ patch daemon.apk | `docs/06` §8 |
+| 生产版无探针 `kernelsu_prod.ko`（409172 B） | ✅ | `ksu-build/kernelsu_prod.ko` |
+| **全链路一键流程**（reboot→打靶→KSU→Zygisk→Vector→软重启→自检） | ✅ 一条命令跑通 | `docs/07`、`ghostlock/run_prod2_2216.log` |
 | 免电脑（手机端自助）提权 + 管理器接管 | ⏳ 方案已定，未实施 | `docs/05` |
 
 **一句话结论**：临时 root + 自编译 KernelSU 模块 + 官方管理器 + Xposed 框架（Vector v2.1）已经**全线打通**——
@@ -74,7 +76,8 @@ IQOO-Neo5S/
 │   ├── 03-GhostLock临时root.md
 │   ├── 04-KernelSU移植.md
 │   ├── 05-下一步.md
-│   └── 06-Xposed框架.md
+│   ├── 06-Xposed框架.md
+│   └── 07-全链路流程.md
 ├── ghostlock/             GhostLock 利用链：pr.c、perfips.c、slide 求解、打靶脚本与日志
 │   ├── build/             编出的 prbin / perfips（产物，git 忽略）
 │   ├── ota/               从官方 OTA 提取的 kernel.bin → neo5s.elf（git 忽略）
@@ -98,8 +101,11 @@ IQOO-Neo5S/
 # 1) 编 pr / perfips
 bash ghostlock/build_all.sh        # 或见 docs/03
 
-# 2) 一次开机只发一枪：reboot → 采 perfip → 解 slide → 打靶 → 加载 kernelsu
-#    （v62 起 post 里会自动先跑 fixuts 修 uts.sysname，否则管理器/ART 会崩）
+# 2) 首选：一条命令跑完 reboot → 打靶 → fixuts → kernelsu → Zygisk → Vector → 软重启 → 自检
+#    （约 10 分钟，日志 ghostlock/run_prod2_<HHMM>.log，判据见 docs/07）
+bash ghostlock/run_prod2.sh
+
+# 备选：只做临时 root + KSU（不含 Zygisk / Xposed）
 bash ghostlock/run_ksu_v62.sh
 
 # 3) 成功判据（全部满足才算成功）

@@ -31,6 +31,8 @@
 - **改 smali 必须 grep 验证替换生效**；apktool 重打包产物**必须 `zipalign -p 4`**，否则 so 从 apk 加载会 `dlopen failed`。
 - 模块目录（`/data/adb/modules/...`、`/data/adb/lspd`）权限 0700 root，读写一律走 `su -c 'sh /data/local/tmp/x.sh'`；
   **复杂命令不要塞进 `adb shell su -c '...'`**（adb 会二次解析引号），先写 .sh push 再执行。
+- **zygiskd 换模块 / 重启后必须重扫**：`zygiskd stop` + `kill -9 $(pidof zygiskd64)` + 删 `/data/adb/zygisksu/modules_info` + `nohup sh /data/adb/modules/zygisksu/post-fs-data.sh &`，
+  否则 status 里没有 `modules64` 行、Xposed 模块不会加载（详见 `docs/07` §4.2）。
 - **每一枪打靶之后必须加载一次 `fixuts_dev.ko`**（`absmod /data/local/tmp/fixuts_dev.ko`）：
   GhostLock 会把 `init_uts_ns.name.sysname` 写成 `"Linu"+0x01`，导致 ART 的
   `CHECK(strcmp(uts.sysname,"Linux")==0)` abort —— 管理器 libsu root shell（`:root:0`）、`artd` 全崩，
