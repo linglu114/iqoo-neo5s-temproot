@@ -47,6 +47,7 @@ bash deploy/00-probe.sh
 ```bash
 bash deploy/01-setup.sh     # 投放 9 个文件到 /data/local/tmp，校验大小
 bash deploy/02-stage-a.sh   # 采样 → 求 slide → 打靶 → KSU → zygiskd → injector → kill zygote
+bash deploy/04-recover.sh   # 仅当 Vector 失效但 KSU 还在：不重打靶，重新注入
 bash deploy/03-stage-b.sh   # 等 injector 落盘 → 只读判定（自己会等 4 分钟）
 ```
 
@@ -81,7 +82,8 @@ READY_FOR_B=1
 | `NOSLIDE` | 样本不足或两候选打平 | 不猜，重启重来 |
 | `init_module FAILED (errno=22)` | 符号没解析全，`kptr_restrict` 不是 0 | 看 post 日志里 `kptr_restrict=` 那行 |
 | `nsdaemon_n=0` | zygiskd 落在 `u:r:shell:s0`，无权限 accept zygote | daemon 必须 `runcon u:r:system_server:s0` 起 |
-| `zy_so=3` 但 `ss_so=0` | lspd 没抢到 `serial`，system_server 二次重启没发生 | 整机重启重跑段 A |
+| `zy_so=3` 但 `ss_so=0` | lspd 没抢到 `serial`，system_server 二次重启没发生 | 先跑 `deploy/04-recover.sh`，仍失败再整机重启重跑段 A |
+| 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 清理连带杀掉 daemon | **不用重新打靶**，跑 `bash deploy/04-recover.sh`，30–90 秒恢复 |
 | adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
 
 已排除、不要再试的方向：`hook_mode`（0 与 255 都失败）、`linker`（builtin 与 default 都失败）、

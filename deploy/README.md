@@ -39,6 +39,7 @@ bash deploy/run-all.sh
 bash deploy/01-setup.sh        # 投放 9 个文件到 /data/local/tmp 并校验大小
 bash deploy/02-stage-a.sh      # 采样 → 求 slide → 打靶 → KSU → zygiskd → injector → kill zygote
 bash deploy/03-stage-b.sh      # 等 injector 落盘 → 只读判定
+bash deploy/04-recover.sh      # 仅在 Vector 失效但 KSU 还在时用：不重打靶，重新注入
 ```
 
 **段 A 之后手机会软重启几次、adb 会掉线 30–60 秒，App 会退出——都是设计行为。**
@@ -100,10 +101,15 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 | `NOSLIDE` | 样本不足 / 两个候选打平 | **不要猜**，整机重启重来 |
 | `init_module FAILED (errno=22)` | 符号没解析全（`kptr_restrict` 被 GhostLock 改回或没改成 0） | 看 `post_prod2.out` 里 `kptr_restrict=` 行 |
 | `nsdaemon_n=0` | zygiskd 落在 shell 域（权限不足） | 段 A 里 daemon 必须 `runcon u:r:system_server:s0` |
-| 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 整机重启重跑段 A |
+| 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 先跑 `04-recover.sh`；仍失败再整机重启重跑段 A |
+| **用了一段时间后 Vector 突然失效**（`ss_so=0 zy_so=0`，`zn-daemon`/`lspd` 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 清理把 daemon 连带杀掉 | **不用重新打靶**，跑 `bash deploy/04-recover.sh`（实测 30–90 秒恢复） |
 | 段 A 后 adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
 
-更完整的机制说明见 `docs/07-全链路流程.md`（§4.3 zygiskd 域、§4.5 注入时序、§4.6 判据纠正）。
+更完整的机制说明见 `docs/07-全链路流程.md`（§4.3 zygiskd 域、§4.5 注入时序、§4.6 判据纠正、§4.8 崩溃导致注入丢失与恢复）。
+
+> **稳定性提醒**：Vector 注入 system_server 之后，ss 会变得脆弱——一次 ss 崩溃就会触发 zygote 重启，
+> 注入全丢（daemon/lspd 被 processgroup 连带清掉）。这是这套方案的固有代价，不是脚本 bug。
+> 恢复不需要重新打靶，跑 `04-recover.sh` 即可。
 
 ---
 
