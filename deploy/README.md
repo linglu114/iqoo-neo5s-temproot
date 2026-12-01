@@ -120,6 +120,7 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 | `NOSLIDE` | 样本不足 / 两个候选打平 | **不要猜**，整机重启重来 |
 | `init_module FAILED (errno=22)` | 符号没解析全（`kptr_restrict` 被 GhostLock 改回或没改成 0） | 看 `post_prod2.out` 里 `kptr_restrict=` 行 |
 | `nsdaemon_n=0` | zygiskd 落在 shell 域（权限不足） | 段 A 里 daemon 必须 `runcon u:r:system_server:s0` |
+| `zn_procs=0` 且 `.abort_msg = ❌ Module files corrupted` | 模块目录残留 KernelSU 的 `update` 待生效标记，zygiskd 判定 pending 后 abort（文件其实没坏） | `rm -f /data/adb/modules/*/update`；已内置到 post.sh 的 `install_mod()` |
 | 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 先跑 `04-recover.sh`；仍失败再整机重启重跑段 A |
 | **用了一段时间后 Vector 突然失效**（`ss_so=0 zy_so=0`，`zn-daemon`/`lspd` 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 清理把 daemon 连带杀掉 | **不用重新打靶**，跑 `bash deploy/04-recover.sh`（实测 30–90 秒恢复） |
 | 段 A 后 adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
