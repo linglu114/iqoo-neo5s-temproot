@@ -73,6 +73,7 @@ ne5s-app/assets/perfips
 ne5s-app/assets/pr
 ne5s-app/assets/absmod
 ne5s-app/assets/*.ko
+ne5s-app/assets/ksud
 ne5s-app/inst.log
 ne5s-app/*.png
 

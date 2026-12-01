@@ -22,15 +22,20 @@ import java.util.List;
 public class Pipeline {
     public interface Sink { void log(String s); }
 
+    // 需要投放 /data/local/tmp 的设备端资产（打靶链 + 首次部署要用的模块包）
     private static final String[] NAMES = {
             "perfips", "pr", "absmod", "kernelsu_prod.ko", "fixuts_dev.ko",
-            "post.sh", "injector.sh", "chk3.sh", "ctrl.txt"
+            "post.sh", "injector.sh", "chk3.sh", "ctrl.txt",
+            "ksud", "meta-overlayfs.zip", "zygisknext.zip", "v21.zip",
+            // 下面三个只用于「安装三件套」按钮，不投放进 /data/local/tmp
+            "shizuku.apk", "ksu-manager.apk", "vector-manager.apk"
     };
     private static final String CP_LIST =
-            "perfips pr absmod kernelsu_prod.ko fixuts_dev.ko post.sh injector.sh chk3.sh ctrl.txt";
+            "perfips pr absmod kernelsu_prod.ko fixuts_dev.ko post.sh injector.sh chk3.sh ctrl.txt " +
+            "ksud meta-overlayfs.zip zygisknext.zip v21.zip";
     private static final String CHMOD_LIST =
             "/data/local/tmp/perfips /data/local/tmp/pr /data/local/tmp/absmod " +
-            "/data/local/tmp/post.sh /data/local/tmp/injector.sh /data/local/tmp/chk3.sh";
+            "/data/local/tmp/post.sh /data/local/tmp/injector.sh /data/local/tmp/chk3.sh /data/local/tmp/ksud";
 
     private static final long TEXT = 0xffffffc010080000L;
     private static final long ETEXT = 0xffffffc0115a0000L;

@@ -24,6 +24,45 @@ echo "--- [2] KernelSU ---"
 echo "absmod_rc=$?"
 grep kernelsu /proc/modules
 
+# ---- [2.5] 首次部署：ksud + 三个模块（幂等；已装的自动跳过）----
+# 为什么必须在 zygiskd 之前：zygiskd 读 /data/adb/modules/zygisksu/，lspd 读 /data/adb/modules/zygisk_vector/zygisk/*.so
+# 为什么 ksud 要先跑一次：ksud 首次运行才会建 /data/adb/ksu/bin、解出 busybox/bootctl/resetprop
+echo "--- [2.5] 首次部署：ksud + 模块（幂等）---"
+if [ ! -x /data/adb/ksud ]; then
+  mkdir -p /data/adb
+  cp /data/local/tmp/ksud /data/adb/ksud
+  chmod 755 /data/adb/ksud
+  echo "ksud copied"
+fi
+/data/adb/ksud --version >/dev/null 2>&1
+echo "ksud_bin=$(ls -l /data/adb/ksu/bin/ksud 2>/dev/null | awk '{print $NF}')"
+
+install_mod() {
+  mid="$1"
+  mzip="$2"
+  if [ -d "/data/adb/modules/$mid" ]; then
+    echo "module $mid already installed, skip"
+    return 0
+  fi
+  /data/adb/ksud module install "$mzip"
+  echo "ksud module install $mid rc=$?"
+  # ksud 只解压到 modules_update/<id>，KSU 的 post-fs-data 已经过了，必须手动合并
+  if [ -d "/data/adb/modules_update/$mid" ]; then
+    mkdir -p "/data/adb/modules/$mid"
+    mv /data/adb/modules_update/$mid/* "/data/adb/modules/$mid/" 2>/dev/null
+    mv /data/adb/modules_update/$mid/.[!.]* "/data/adb/modules/$mid/" 2>/dev/null
+    rmdir "/data/adb/modules_update/$mid" 2>/dev/null
+    echo "merged $mid -> /data/adb/modules/$mid"
+  fi
+  [ -d "/data/adb/modules/$mid" ] && echo "module $mid OK" || echo "module $mid FAILED"
+}
+
+# 顺序不能变：meta 元模块 -> zygisksu -> zygisk_vector
+install_mod meta-overlayfs /data/local/tmp/meta-overlayfs.zip
+install_mod zygisksu      /data/local/tmp/zygisknext.zip
+install_mod zygisk_vector /data/local/tmp/v21.zip
+echo "modules=[$(ls /data/adb/modules 2>/dev/null | tr '\n' ' ')]"
+
 echo "--- [3] zygiskd（必须 system_server 域；shell 域会被 zygote 域拒绝 accept）---"
 ZNCTL=/data/adb/ksu/bin/znctl
 [ -x "$ZNCTL" ] && $ZNCTL exp_hook disable >/dev/null 2>&1
