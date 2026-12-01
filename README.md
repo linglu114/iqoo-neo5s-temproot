@@ -11,6 +11,57 @@
 
 ---
 
+## 0. 给 AI Agent 的提示词
+
+> 如果你是接手这个仓库的 AI Agent，先读这一节，再决定要不要往下读。
+
+**你要做的事**：把「iQOO Neo5S 上不解 BL、不刷写分区、用内核漏洞取临时 root，再加载自编译 KernelSU 模块让管理器接管，
+最后注入 Vector（Xposed）」这条链跑通，或回答它为什么跑不通。
+
+**四条铁律**：
+
+1. **绝不刷写任何分区**。`fastboot flash` / `fastboot oem unlock` / 9008 短接 全部判死（签名校验 + RPMB + ARB），
+   试一次就可能把机器变砖。本项目只允许：内存漏洞利用、`init_module`、`/data` 下普通文件。
+2. **内核必须是 `5.4.281-qgki-g00caa393cdd5`**。`ctrl.txt` 里 9 个正对照符号的地址只对这个内核成立；
+   换内核等于瞎猜，会被 `deploy/02-stage-a.sh` 直接拒绝。
+3. **一次开机只发一枪**。同 boot 内第二次打靶必卡死，失败就是 `adb reboot` 重来。
+4. **临时 root 重启即失效**。不是「装完就永久」，每次开机都要重跑。
+
+**你的入口（按顺序）**：
+
+```bash
+bash deploy/00-probe.sh     # 只读探测：内核/锁状态/是否已打过靶/资产是否齐
+bash deploy/01-setup.sh     # 投放 9 个资产到 /data/local/tmp
+bash deploy/02-stage-a.sh   # 采样 → 求 KASLR slide → 打靶 → KSU → zygiskd → injector → kill zygote
+bash deploy/03-stage-b.sh   # 等 injector 落盘 → 只读判定
+```
+
+或 `bash deploy/run-all.sh`。**不要自己写新脚本**——这套已经跑通并固化，改成别的顺序大概率失败
+（段 A 里 zygiskd 必须以 `u:r:system_server:s0` 起、lspd 必须在 kill zygote **之后**起，顺序错了静默失败）。
+
+**唯一可信的判据**（不要用别的）：
+
+| 阶段 | 判据 | 文件 |
+|---|---|---|
+| 打靶成功 | `[KID>out] uid=0(root)` / `init_module OK` | `/data/local/tmp/post_prod2.out` |
+| KSU 常驻 | `/proc/modules` 里有 `kernelsu ... Live` | 同上 |
+| Vector 注入 | `ss_so=3 ss_libz=3`（= `grep -c 'zygisk_vector/zygisk' /proc/<ss>/maps` ≥ 3） | `/data/local/tmp/inject_result.txt` |
+
+**已被证伪、不要再试**：`znctl` 的 `zygote_states` / `dump-zn` 的 `Injected Processes`（恒为 0，与真实注入无关）、
+`hook_mode`（0/255 都失败）、`linker`（builtin/default 都失败）、`memory_type`、
+KernelSU 内核侧 zygisk（ksunext 内核里没有这段代码）、Shizuku **UserService**（13.6.0 有 regression，13.5.4 也会
+`provider is null`）、在 App 域 exec `su`（`/system/bin/su` 只在 shell 域的 mount namespace 里存在）。
+
+**排障顺序**：先看 `docs/07-全链路流程.md`（时序与判据纠正都在里面），再看 `deploy/README.md` 的失败处理表，
+最后才动代码。`ghostlock/` 下 300+ 个脚本是探索期留存，**不要照着它们改**——里面很多是被证伪的路径。
+
+**两条部署路线共存**：`deploy/`（PC 端 adb，推荐给 agent）与 `ne5s-app/`（Android App + Shizuku，人工点按钮）。
+两者共用同一套设备端脚本（`post.sh` / `injector.sh` / `chk3.sh`），行为与判据一致。
+
+**给人类安装本仓库 skill**：把 `skill/iqoo-neo5s-temproot/` 复制到 `~/.dsh/skills/`，Agent 即可自动加载。
+
+---
+
 ## 1. 当前状态（2026-12-01）
 
 | 里程碑 | 状态 | 证据 |
@@ -78,10 +129,14 @@ IQOO-Neo5S/
 │   ├── 05-下一步.md
 │   ├── 06-Xposed框架.md
 │   └── 07-全链路流程.md
+├── deploy/                ★ PC 端部署脚本（不依赖 App）：00-probe / 01-setup / 02-stage-a / 03-stage-b / run-all
+├── skill/                 DSH skill，复制到 ~/.dsh/skills/ 让其他 Agent 自动学会部署
 ├── ghostlock/             GhostLock 利用链：pr.c、perfips.c、slide 求解、打靶脚本与日志
 │   ├── build/             编出的 prbin / perfips（产物，git 忽略）
 │   ├── ota/               从官方 OTA 提取的 kernel.bin → neo5s.elf（git 忽略）
-│   └── run_ksu_v*.sh      历次打靶脚本（每次一枪）
+│   └── run_ksu_v*.sh      历次打靶脚本（每次一枪；300+ 个是探索期留存，含已证伪路径，别照抄）
+├── ne5s-app/              Android App（Toolbox）+ Shizuku：手机端点按钮跑同一套流程
+│   └── assets/            设备端脚本与二进制（二进制 git 忽略）
 ├── ksu-build/             内核模块构建脚本与产物（*.ko 忽略）
 ├── ksu-apk/               管理器 APK 与 libksud.so
 ├── modules/               Xposed 相关：Vector/LSPosed 各版本 zip、daemon.apk 及其 patch（git 忽略）
@@ -95,7 +150,21 @@ IQOO-Neo5S/
 
 ## 5. 快速开始（复现临时 root）
 
-前置：adb 可用、设备已连（`34493389160027Q`）、NDK clang、WSL Ubuntu-24.04 + 5.4 内核树。
+前置：adb 可用、设备已连、NDK clang、WSL Ubuntu-24.04 + 5.4 内核树，以及 `ne5s-app/assets/` 里的 9 个资产。
+
+### 5.0 推荐入口：`deploy/`（PC 端，不依赖 App）
+
+```bash
+bash deploy/00-probe.sh     # 只读探测：内核 / BL 锁 / 是否已打过靶 / 资产是否齐
+bash deploy/01-setup.sh     # 投放 9 个资产到 /data/local/tmp
+bash deploy/02-stage-a.sh   # 采样 → 求 slide → 打靶 → KSU → zygiskd → injector → kill zygote
+bash deploy/03-stage-b.sh   # 等 injector 落盘 → 只读判定
+# 或一键：bash deploy/run-all.sh
+```
+
+详细参数与失败处理见 `deploy/README.md`；机制与时序见 `docs/07-全链路流程.md`。
+
+### 5.1 历史脚本（探索期，保留作证据）
 
 ```bash
 # 1) 编 pr / perfips
@@ -116,7 +185,7 @@ bash ghostlock/run_ksu_v62.sh
 
 **一次开机只发一枪**：同一 boot 内第二次打靶必卡死（相 0 punch 后即失效）。
 
-### 5.1 Xposed（Vector v2.1）
+### 5.2 Xposed（Vector v2.1）
 
 ```bash
 bash ghostlock/build_dex2oat_patch.sh     # 从原始 daemon.apk 复现 dex2oat wrapper 修复
