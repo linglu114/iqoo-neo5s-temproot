@@ -41,11 +41,13 @@ while [ $i -lt 60 ]; do
 done
 echo "ss_stable=$OLD lspd=$(pidof lspd) zn=$(ps -A | grep -c '[z]n-daemon')"
 
-ZY=$(pidof zygote64)
-if [ -z "$ZY" ]; then echo "ABORT=1  zygote64 未找到"; exit 3; fi
-echo "killing zygote64=$ZY"
-kill -9 "$ZY"
-echo "sent SIGKILL, 等待 45s"
+ZYS=$(pidof zygote64)
+if [ -z "$ZYS" ]; then echo "ABORT=1  zygote64 未找到"; exit 3; fi
+echo "killing zygote64=[$ZYS]"
+# pidof 可能返回多个 PID（ss 重建期间会出现重叠实例），必须逐个 kill；
+# 早期写成 kill -9 "$ZY" 会因 "arguments must be jobs or process IDs" 一个都杀不掉
+for p in $ZYS; do kill -9 "$p" 2>/dev/null && echo "killed $p"; done
+echo "sent SIGKILL, 等待 50s"
 sleep 45
 echo "after: ss=$(pidof system_server) zygote64=$(pidof zygote64) lspd=$(pidof lspd) zn=$(ps -A | grep -c '[z]n-daemon')"
 SS=$(pidof system_server)
