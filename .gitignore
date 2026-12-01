@@ -36,6 +36,10 @@ ghostlock/*_tmp.bin
 # --- 酷安导出缓存 ---
 coolapk-out/
 
+# --- deploy 本地临时产物（ips 样本 / 日志，可重新生成）---
+deploy/.work/
+deploy/__pycache__/
+
 # --- 编辑器 / 系统 ---
 Thumbs.db
 desktop.ini

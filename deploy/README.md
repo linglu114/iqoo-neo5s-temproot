@@ -1,0 +1,126 @@
+# deploy —— 不依赖 App 的部署脚本
+
+纯 **PC 端 bash + adb**。不装 App、不连 Shizuku、不要无线调试。
+手机只当一个被 adb 驱动的设备，所有逻辑在电脑上跑。
+
+> 适用设备：iQOO Neo5S（V2154A / PD2154），内核 `5.4.281-qgki-g00caa393cdd5`。
+> **内核不匹配会被脚本直接拒绝**——`ctrl.txt` 里的符号地址只对这一个内核成立。
+
+---
+
+## 0. 前置
+
+| 项 | 要求 |
+|---|---|
+| 电脑 | bash（Linux / macOS / WSL / Git-Bash 均可）、`adb`、`python3` |
+| 手机 | 开启 USB 调试、连上电脑、`adb devices` 能看到 |
+| 资产 | `ne5s-app/assets/` 下 9 个文件（见 §3） |
+| 状态 | **本 boot 还没打过靶**（一次开机一枪） |
+
+```bash
+export ADB=/path/to/adb        # 不在 PATH 时指定
+export SERIAL=xxxxxxxx        # 多设备时指定
+bash deploy/00-probe.sh        # 先看一眼设备状态（只读）
+```
+
+---
+
+## 1. 一键
+
+```bash
+bash deploy/run-all.sh
+```
+
+它会依次做：探测 → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+
+## 2. 分步（推荐，失败好定位）
+
+```bash
+bash deploy/01-setup.sh        # 投放 9 个文件到 /data/local/tmp 并校验大小
+bash deploy/02-stage-a.sh      # 采样 → 求 slide → 打靶 → KSU → zygiskd → injector → kill zygote
+bash deploy/03-stage-b.sh      # 等 injector 落盘 → 只读判定
+```
+
+**段 A 之后手机会软重启几次、adb 会掉线 30–60 秒，App 会退出——都是设计行为。**
+
+---
+
+## 3. 资产（不进 git）
+
+| 文件 | 来源 |
+|---|---|
+| `perfips`、`pr`、`absmod` | 编译：`ghostlock/build_all.sh`（见 docs/03） |
+| `kernelsu_prod.ko`、`fixuts_dev.ko` | 编译：`ksu-build/`（见 docs/04，需 WSL + clang11 + LTO + CFI） |
+| `post.sh`、`injector.sh`、`chk3.sh`、`ctrl.txt` | 本仓库文本，直接从 `ne5s-app/assets/` 取 |
+
+从 Release 下载时，解压到 `ne5s-app/assets/` 即可；也可以用 `ASSET_DIR=/other/path` 指向别处。
+
+---
+
+## 4. 成功判据
+
+段 A 的 `/data/local/tmp/post_prod2.out`：
+
+```
+--- [2] KernelSU ---
+resolved from kallsyms: 174/174
+calling init_module len=409176 unbound=0
+init_module OK
+kernelsu 438272 0 - Live 0x... (O)
+--- [3] zygiskd ---
+zygiskd ready after 2s
+zn_procs=1
+--- [4] nsdaemon ---
+nsdaemon_n=1
+--- [5] injector ---
+injector_started=<pid>
+--- [6] kill zygote ---
+killing zygote64=[...]
+READY_FOR_B=1
+=== POST-A DONE ... ===
+```
+
+段 B 的 `/data/local/tmp/inject_result.txt`：
+
+```
+ss=<pid> zygote64=<pid> lspd=<pid> zn=1 nsdaemon=2
+ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
+```
+
+`ss_so >= 3` 且 `ss_libz >= 3` 就是**注入成功**（`grep -c 'zygisk_vector/zygisk' /proc/<system_server>/maps`）。
+
+最终界面：KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073) · API 101」。
+
+---
+
+## 5. 失败处理
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `NOSLIDE` | 样本不足 / 两个候选打平 | **不要猜**，整机重启重来 |
+| `init_module FAILED (errno=22)` | 符号没解析全（`kptr_restrict` 被 GhostLock 改回或没改成 0） | 看 `post_prod2.out` 里 `kptr_restrict=` 行 |
+| `nsdaemon_n=0` | zygiskd 落在 shell 域（权限不足） | 段 A 里 daemon 必须 `runcon u:r:system_server:s0` |
+| 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 整机重启重跑段 A |
+| 段 A 后 adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
+
+更完整的机制说明见 `docs/07-全链路流程.md`（§4.3 zygiskd 域、§4.5 注入时序、§4.6 判据纠正）。
+
+---
+
+## 6. 与 App 方案的关系
+
+`deploy/` 与 `ne5s-app/`（Shizuku + 手机端一键）**共用同一套设备端脚本**：
+
+- 段 A：`post.sh`
+- 延迟注入：`injector.sh`（双写 `/data/local/tmp/inject_result.txt` 与 App 私有目录）
+- 自检：`chk3.sh`
+
+所以两条路的行为与判据完全一致，只是「谁在下命令」不同。
+
+---
+
+## 7. 硬约束
+
+1. **不刷写任何分区**。BL 锁定 + RPMB 权威锁，写错即不可逆变砖。
+2. 临时 root **重启即失效**，每次开机都要重跑。
+3. 只用内存里的漏洞利用与 `init_module`，只在 `/data` 留普通文件。
