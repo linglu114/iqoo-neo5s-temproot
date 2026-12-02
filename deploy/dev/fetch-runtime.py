@@ -8,13 +8,13 @@
 用法：
     python deploy/dev/fetch-runtime.py
     python deploy/dev/fetch-runtime.py --adb-dir "D:/Data/SDK/Android/platform-tools"
-    python deploy/dev/fetch-runtime.py --driver-src "D:/.../both_adb_infs"
+    python deploy/dev/fetch-runtime.py --driver-exe "D:/.../vivo_usb_driver.exe"
 
 它会做三件事：
   1. 下载 python-3.12.10-embed-amd64.zip 解到 deploy/runtime/python，并把 _pth 补上
      ..\\..\\deploy 与 ..\\..\\（仓库布局下第二项正好是 deploy/，包内布局两项都成立）
   2. 拷 adb.exe + AdbWinApi.dll + AdbWinUsbApi.dll 到 deploy/runtime/platform-tools
-  3. 拷 vivo 官方 ADB 驱动子集到 deploy/runtime/drivers/adb（找不到就跳过并提示）
+  3. 拷 vivo 官方 USB 驱动整包到 deploy/runtime/drivers/（找不到就跳过并提示）
   最后写 deploy/runtime/README.txt。
 
 驱动来源（官方）：vivo 降级工具解包目录里的 vivo_usb_driver.exe（Inno Setup，19 MB），
@@ -35,8 +35,6 @@ REPO = Path(__file__).resolve().parents[2]          # <repo>
 RT = REPO / "deploy" / "runtime"
 
 ADB_FILES = ["adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll"]
-DRIVER_FILES = ["android_winusb.inf", "androidwinusb86.cat", "androidwinusba64.cat"]
-DRIVER_DLLS = ["WdfCoInstaller01009.dll", "winusbcoinstaller2.dll", "WUDFUpdate_01009.dll"]
 
 
 def say(m):
@@ -107,18 +105,6 @@ def setup_adb(explicit):
     say("adb 已就位：%s（来自 %s）" % (dst, src))
 
 
-def find_driver_src(explicit):
-    cands = []
-    if explicit:
-        cands.append(Path(explicit))
-    cands += [REPO / "vivo-downgrade" / "tools" / "dre" / "app" / "SmartPhoneDriver" / "WindowsNew" / "both_adb_infs",
-              REPO / "deploy" / "runtime" / "drivers" / "adb"]
-    for c in cands:
-        if (c / "android_winusb.inf").is_file() and (c / "amd64" / "winusbcoinstaller2.dll").is_file():
-            return c
-    return None
-
-
 def find_driver_exe(explicit):
     cands = []
     if explicit:
@@ -141,34 +127,14 @@ def setup_driver_exe(explicit):
     say("官方驱动安装包已就位：%s（%.1f MB）" % (dst, dst.stat().st_size / 1048576))
 
 
-def setup_drivers(explicit):
-    src = find_driver_src(explicit)
-    if not src:
-        say("跳过驱动：没找到 android_winusb.inf 源目录（--driver-src 指定）")
-        say("  提取方法：innoextract -s -e -d dre vivo_usb_driver.exe")
-        say("           在 dre/app/SmartPhoneDriver/WindowsNew/both_adb_infs/")
-        return
-    dst = RT / "drivers" / "adb"
-    (dst / "amd64").mkdir(parents=True, exist_ok=True)
-    for f in DRIVER_FILES:
-        shutil.copy2(src / f, dst / f)
-    for f in DRIVER_DLLS:
-        shutil.copy2(src / "amd64" / f, dst / "amd64" / f)
-    tpl = REPO / "deploy" / "dev" / "install-driver.cmd"          # 模板，不入 runtime（否则自己拷自己）
-    tgt = dst.parent / "install-driver.cmd"
-    if tpl.is_file() and tpl.resolve() != tgt.resolve():
-        shutil.copy2(tpl, tgt)
-    say("驱动已就位：%s（来自 %s）" % (dst, src))
-
 
 def write_readme():
     (RT / "README.txt").write_text(
         "deploy/runtime —— 自带运行时（二进制，不进 git）\n\n"
         "  python/          Python %s embeddable amd64（python.org 官方包）\n"
         "  platform-tools/  adb.exe + AdbWinApi.dll + AdbWinUsbApi.dll\n"
-        "  drivers/adb/     从 vivo 官方 USB 驱动包提取的精简 ADB 驱动（vivo 签名，约 5 MB）\n"
         "  drivers/vivo_usb_driver_2022.exe  vivo 官方 USB 驱动安装包整包（18.9 MB，2022-07-11）\n\n"
-        "重建：python deploy/dev/fetch-runtime.py [--adb-dir DIR] [--driver-src DIR] [--driver-exe FILE]\n"
+        "重建：python deploy/dev/fetch-runtime.py [--adb-dir DIR] [--driver-exe FILE]\n"
         "\n驱动到底要不要装（实测结论，别猜）：\n"
         "  * Win10/11 + 本机 iQOO Neo5S：不用装。系统 inbox 的 winusb.inf 已含\n"
         "    USB\\Class_ff&SubClass_42&Prot_01 绑定，手机 ADB 接口实测就是绑在它上面。\n"
@@ -176,21 +142,19 @@ def write_readme():
         "    600B/600D/6FFB，**不含本机的 6013** —— 所以它对本机 ADB 也没用。\n"
         "  * 它真正有用的是：老系统（Win7/8）、驱动被改坏、以及 Qualcomm 9008（qcser.inf 含\n"
         "    PID_9008）与 fastboot / MTK。要装整包就双击 drivers\\vivo_usb_driver_2022.exe。\n"
-        "  * 精简的 drivers\\adb 只适合「确定是 vivo 老机型 ADB 认不到」时手动 pnputil。\n" % PY_VER,
+ % PY_VER,
         encoding="utf-8")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--adb-dir", default=None)
-    ap.add_argument("--driver-src", default=None)
     ap.add_argument("--driver-exe", default=None)
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     RT.mkdir(parents=True, exist_ok=True)
     setup_python(a.force)
     setup_adb(a.adb_dir)
-    setup_drivers(a.driver_src)
     setup_driver_exe(a.driver_exe)
     write_readme()
     say("RUNTIME_OK  %s" % RT)

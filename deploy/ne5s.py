@@ -39,6 +39,9 @@ HERE = Path(__file__).resolve().parent          # <root>/deploy
 ROOT = HERE.parent
 DEV_TMP = "/data/local/tmp"
 EXPECT_KERNEL = "5.4.281-qgki-g00caa393cdd5"
+# 适用范围写死在这里：本工具只对这**一个型号 + 一个固件**成立。
+EXPECT_DEVICE = "PD2154"            # ro.product.device
+EXPECT_BUILD = "PD2154_A_9.9.2"     # ro.build.display.id
 PKG_KSU = "com.rifsxd.ksunext"
 PKG_VEC = "org.matrix.vector.manager"
 PKG_SZ = "moe.shizuku.privileged.api"
@@ -472,15 +475,30 @@ def find_slide(ips_path, ctrl_path):
     return slide_mod.compute(str(ips_path), str(ctrl_path), say=lambda m: print("  " + m, flush=True))
 
 
+def check_scope():
+    """硬闸：型号 / 固件 / 内核。三者任一不符就停，不做任何写操作。"""
+    device = sh("getprop ro.product.device").strip()
+    build = sh("getprop ro.build.display.id").strip()
+    krel = sh("uname -r").strip()
+    print("device=%s build=%s kernel=%s" % (device, build, krel))
+    if device and device != EXPECT_DEVICE:
+        die("型号不对（%s，期望 %s）。本工具只对 iQOO Neo5S 成立，不要在其他机器上跑。"
+            % (device, EXPECT_DEVICE))
+    if krel != EXPECT_KERNEL:
+        die("内核不匹配（%s，期望 %s）。ctrl.txt 的符号地址只对这个内核成立。"
+            % (krel, EXPECT_KERNEL))
+    if build and build != EXPECT_BUILD and os.environ.get("ALLOW_OTHER_BUILD") != "1":
+        die("固件不是 %s，而是 %s。本工具只对 PD2154_A_9.9.2 验证过；"
+            "确认要在该固件上试，设 ALLOW_OTHER_BUILD=1 再跑。" % (EXPECT_BUILD, build))
+    return device, build, krel
+
+
 def cmd_stage_a(args):
     force = os.environ.get("FORCE") == "1"
     timeout_post = int(os.environ.get("TIMEOUT_POST", "900"))
     need_device()
     hr(); say("前置检查")
-    krel = sh("uname -r")
-    print("kernel=%s" % krel)
-    if krel != EXPECT_KERNEL:
-        die("内核不匹配（期望 %s）。ctrl.txt 的符号地址只对这个内核有效。" % EXPECT_KERNEL)
+    check_scope()
     ksu_n = dev_count("^kernelsu ", "/proc/modules")
     if ksu_n > 0 and not force:
         die("本 boot 已经打过靶（KSU 在 /proc/modules 里）。一次开机一枪：先 adb reboot，或 FORCE=1（不推荐）。")
@@ -808,10 +826,7 @@ def cmd_all(args):
         say("00-probe 输出已存 %s" % (run_dir / "00-probe.log"))
 
     hr(); say("预检")
-    krel = sh("uname -r"); say("kernel=%s" % krel)
-    if krel != EXPECT_KERNEL:
-        warn("内核不是 %s —— ctrl.txt 的符号地址只对这个内核成立" % EXPECT_KERNEL)
-        die("内核不匹配，已停止")
+    check_scope()
     pep = sh("cat /proc/sys/kernel/perf_event_paranoid")
     say("perf_event_paranoid=%s" % (pep or "?"))
     if pep != "-1":

@@ -103,8 +103,16 @@ ls "$ROOT/deploy/ne5s.py" "$ROOT/activate.py" "$ROOT/activate.cmd" | head
 - 要装 KernelSU（管理器显示「工作中 · LKM (GKI1)」）或跑 Xposed（Vector）
 - 要排查这条链路为什么卡住（打靶失败 / 模块加载失败 / Vector 未注入）
 
-**不适用**：内核不是 `5.4.281-qgki-g00caa393cdd5` 的机器。`ctrl.txt` 的符号地址只对这一个内核成立，
-换内核必须重做符号表（`docs/04-KernelSU移植.md`），不要试。
+**适用范围（写死在入口里，不满足直接拒绝）**：只对 **iQOO Neo5S（`PD2154` / V2154A）+ 固件 `PD2154_A_9.9.2` + 内核
+`5.4.281-qgki-g00caa393cdd5`** 成立。`ne5s.py` 的 `check_scope()` 在打靶前读 `ro.product.device` /
+`ro.build.display.id` / `uname -r` 三者比对：
+
+- 型号不是 `PD2154` ⇒ 直接停，不做任何写操作；
+- 内核不是 `5.4.281-qgki-g00caa393cdd5` ⇒ 直接停（`ctrl.txt` 的符号地址只对这一个内核成立，
+  换内核必须重做符号表，见 `docs/04-KernelSU移植.md`）；
+- 固件不是 `PD2154_A_9.9.2` ⇒ 默认停；确要在该系统上试才设 `ALLOW_OTHER_BUILD=1`。
+
+**不适用**：其他机型、其他固件、其他内核。不要试。
 
 ---
 
@@ -157,7 +165,7 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 |---|---|---|
 | `runtime/python/` | Python 3.12 embeddable（`python312._pth` 已加 `..\..\deploy`） | ~11 MB |
 | `runtime/platform-tools/` | `adb.exe` + `AdbWinApi.dll` + `AdbWinUsbApi.dll`（37.0.3） | ~8.9 MB |
-| `runtime/drivers/` | vivo 官方 `android_winusb.inf` + 签名 cat + coinstaller，附 `install-driver.cmd`（需管理员） | ~5 MB |
+| `runtime/drivers/` | vivo 官方 USB 驱动**整包** `vivo_usb_driver_2022.exe`（含 ADB / fastboot / 9008 / MTK） | 18.9 MB |
 
 **Win10/11 不需要装驱动**：手机 ADB Interface（`USB\VID_2D95&PID_6013&MI_02`）实测绑在系统 inbox 的 `winusb.inf`
 上（它含 `USB\Class_ff&SubClass_42&Prot_01` 绑定），本机 `pnputil /enum-drivers` 里 vivo 驱动数为 0。
@@ -167,7 +175,7 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 | 文件 | 用途 |
 |---|---|
 | `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包（18.9 MB）。ADB / fastboot / **Qualcomm 9008**（`qcser.inf` 含 `PID_9008`）/ MTK / 三星。老系统、驱动被改坏、要进 9008 时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名。 |
-| `runtime\drivers\install-driver.cmd` | 精简 ADB 子集（约 5 MB）。只注册 `android_winusb.inf`，给「vivo 老机型 ADB 认不到」用，管理员运行。 |
+| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB。老系统、驱动被改坏、要进 Qualcomm 9008 / fastboot 时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名。 |
 
 ---
 
@@ -272,7 +280,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 连带杀掉 daemon/lspd | **不用重新打靶**，`bash deploy/04-recover.sh`，30–90 秒恢复 |
 | `lspd` 起重了多个、Vector 显示「Dex 优化器包装 已崩溃」 | 多个 lspd 抢 dex2oat socket | 用 `pidof lspd` 逐个 `kill -9`（**不能用 `pkill lspd`**，comm 是 `main`），再 `04-recover.sh` |
 | `adb install` 停在 `Performing Streamed Install` 数分钟不动，屏幕上是最上层「USB 已连接」+ 后台 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页；`verifier_verify_adb_installs=0` 关不掉 | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」），单次 14s；仍失败就手动点亮屏幕点一下 |
-| adb 完全找不到设备（`adb devices` 空，Windows 设备管理器里也没有 ADB Interface） | 驱动没装（老系统）/ 线或口坏 / 手机没开 USB 调试 | 先换线换口；Win10/11 通常用系统 inbox 驱动即可；仍不行跑 `runtime\drivers\install-driver.cmd`（管理员），再 `adb kill-server && adb start-server` |
+| adb 完全找不到设备（`adb devices` 空，Windows 设备管理器里也没有 ADB Interface） | 驱动没装（老系统）/ 线或口坏 / 手机没开 USB 调试 | 先换线换口；Win10/11 用系统 inbox 驱动即可；仍不行双击 `runtime\drivers\vivo_usb_driver_2022.exe` 装官方整包，再 `adb kill-server && adb start-server` |
 | `activate.cmd` 报「找不到 python」/「runtime\python 缺失」 | 解压不完整（runtime 被安全软件删了），或仓库里没跑过 `python deploy/dev/fetch-runtime.py` | Release 包重新解压；仓库里跑 `python deploy/dev/fetch-runtime.py` |
 | `FATAL pull ips.txt 失败 ... cannot create file/directory` | 包被解压到含中文/空格的目录，老版用 `adb pull` 直接新建文件会被 adb 的 ANSI 路径坑（见 docs/07 §4.21） | 当前版 `ne5s.py` 已用 `dev_pull()` 先建空文件占位；若仍报，把包移到纯 ASCII 路径再跑 |
 | adb 一直不回来 | system_server 崩溃循环，或真卡死 | 先等 90s；仍不回来按 §7 处理 |

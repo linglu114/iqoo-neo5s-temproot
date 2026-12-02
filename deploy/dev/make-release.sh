@@ -125,14 +125,11 @@ KernelSU-Next 与 Vector 两个管理器 APK -> 推送 -> 打靶拿临时 root -
     官方包里的 android_winusb.inf 只覆盖 PID 6001/6003/6005/6007/6009/600B/600D/6FFB，
     不含本机的 6013 —— 所以它对本机 ADB 也没用。
 
-    包里带了两份，按需选：
+    包里只带一份：
       runtime\drivers\vivo_usb_driver_2022.exe
           vivo 官方整包（18.9 MB，2022-07-11，Inno Setup）。双击即装，覆盖 vivo ADB、
           fastboot、Qualcomm 9008（qcser.inf 含 PID_9008）、MTK、三星。老系统 / 驱动被改坏
           / 要进 9008 时用它。注意：安装包外壳未签名，里面的 .inf/.cat 是 vivo 签名的。
-      runtime\drivers\install-driver.cmd
-          精简 ADB 子集（约 5 MB，从官方包里 innoextract 提取），只注册 android_winusb.inf，
-          适合「确定是 vivo 老机型 ADB 认不到」时管理员跑一下。
     先看设备管理器：手机 ADB 接口是不是「未知设备 / Android」。换线换口往往比装驱动有效。
 
 硬约束（已写进脚本）：

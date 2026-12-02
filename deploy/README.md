@@ -8,7 +8,9 @@
 > 仓库里没有 `runtime/`（已 gitignore），跑一次 `python deploy/dev/fetch-runtime.py` 生成。
 
 > 适用设备：iQOO Neo5S（V2154A / PD2154），内核 `5.4.281-qgki-g00caa393cdd5`。
-> **内核不匹配会被脚本直接拒绝**——`ctrl.txt` 里的符号地址只对这一个内核成立。
+> **适用范围写死在入口里**：只对 **iQOO Neo5S（`PD2154`）+ 固件 `PD2154_A_9.9.2` + 内核 `5.4.281-qgki-g00caa393cdd5`**。
+> `ne5s.py` 的 `check_scope()` 在打靶前比对这三个值：型号或内核不符直接停；固件不符默认停（`ALLOW_OTHER_BUILD=1` 可放行）。
+> 内核不匹配必须重做符号表——`ctrl.txt` 里的符号地址只对这一个内核成立。
 
 ---
 
@@ -144,7 +146,7 @@ bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03
 |---|---|---|
 | `runtime/python/` | Python 3.12.10 embeddable；`python312._pth` 里已加 `..\..\deploy` 与 `..\..\` | ~11 MB |
 | `runtime/platform-tools/` | `adb.exe` 37.0.3 + `AdbWinApi.dll` + `AdbWinUsbApi.dll` | ~8.9 MB |
-| `runtime/drivers/` | vivo 官方 `android_winusb.inf` + 签名 `.cat` + amd64 coinstaller，附 `install-driver.cmd` | ~5 MB |
+| `runtime/drivers/` | vivo 官方 USB 驱动**整包** `vivo_usb_driver_2022.exe`（含 ADB/fastboot/9008/MTK） | 18.9 MB |
 
 重建：`python deploy/dev/fetch-runtime.py`（幂等，打印 `RUNTIME_OK`）。仓库里没有 runtime 时，
 `python activate.py` 会自动退回系统 python；`activate.cmd` 会报「runtime\python 缺失 = 解压不完整」。
@@ -158,7 +160,7 @@ bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03
 | 文件 | 内容 | 什么时候用 |
 |---|---|---|
 | `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB（2022-07-11，Inno Setup） | 老系统（Win7/8）、驱动被改坏、要进 **Qualcomm 9008**（`qcser.inf` 含 `PID_9008`）、fastboot、MTK。双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名 |
-| `runtime\drivers\install-driver.cmd` | 从官方包提取的精简 ADB 子集约 5 MB | 确定是 vivo 老机型 ADB 认不到时，管理员运行 |
+| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB | 老系统、驱动被改坏、要进 9008 / fastboot 时双击装 |
 
 来源：vivo 降级助手里的 `vivo_usb_driver.exe`，用 `innoextract -s -e -d dre` 解包，路径
 `dre/app/SmartPhoneDriver/WindowsNew/{both_adb_infs,qcom_fre_win10,...}`；整棵驱动树 37.6 MB / 227 文件。
@@ -239,7 +241,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 先跑 `04-recover.sh`；仍失败再整机重启重跑段 A |
 | **用了一段时间后 Vector 突然失效**（`ss_so=0 zy_so=0`，`zn-daemon`/`lspd` 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 清理把 daemon 连带杀掉 | **不用重新打靶**，跑 `bash deploy/04-recover.sh`（实测 30–90 秒恢复） |
 | `adb install` 停在 `Performing Streamed Install` 数分钟，屏幕最上层是「USB 已连接」、后台是 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页（`verifier_verify_adb_installs=0` 关不掉） | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」，单次 14s）；仍失败就手动点亮屏幕点一下 |
-| `adb devices` 完全空、设备管理器里也没有 ADB Interface | 驱动（老系统）/ 线 / USB 调试没开 | 换线换口；仍不行管理员跑 `runtime\drivers\install-driver.cmd`，再 `adb kill-server && start-server` |
+| `adb devices` 完全空、设备管理器里也没有 ADB Interface | 驱动（老系统）/ 线 / USB 调试没开 | 换线换口；仍不行双击 `runtime\drivers\vivo_usb_driver_2022.exe` 装官方整包，再 `adb kill-server && start-server` |
 | `activate.cmd` 报「找不到 python」/「runtime\python 缺失」 | 解压不完整（杀软删了 runtime），或仓库没生成 runtime | Release 包重新解压；仓库跑 `python deploy/dev/fetch-runtime.py` |
 | `pull ips.txt` 报 `cannot create file/directory` | 中文/空格路径 + adb 新建文件的 ANSI 坑（docs/07 §4.21） | 当前 `dev_pull()` 已规避；老包请更新 |
 | 段 A 后 adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
