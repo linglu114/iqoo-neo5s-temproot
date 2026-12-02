@@ -288,6 +288,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | **无人值守 Release 包全流程（先 `adb uninstall org.matrix.vector.manager`，05 自动点「继续安装」把管理器装回）** | ✅ | 2m29s |
 | **Python 线 + 包内 runtime：干净设备（四 App 全卸、`/data/adb` 已清）`./deploy/runtime/python/python.exe activate.py all --retry=2`** | ✅ | 2m21s |
 | **★ 最严格的一次：Release 包解压到 `中文 空格 测试` 目录 + 纯净 PATH（只留 `C:\Windows\System32`，没 Git 没 Python）+ `activate.cmd --retry=1`** | ✅ | **1m09s** |
+| **收窄版（单机型 `check_scope` 硬闸 + 76.8 MB 包）从仓库根跑 `activate.py all --retry=1`** | ✅ | 2m17s |
 
 Windows 入口那次（13:48:44 → 13:51:04）：解压包里的 `activate.cmd` 自己找到 Git Bash → 走 `activate.sh` →
 因为本 boot 已打过靶自动重启 → 第 1 次尝试就全绿（`kernelsu=1` / `zygote64: so=3 libz=3` / `system_server: so=3 libz=3`）。
