@@ -56,7 +56,18 @@ python activate.py probe       # 先看一眼设备状态（只读）；没有 p
 
 ---
 
-## 1. 一键
+## 1. 一键（Windows 用户看这里）
+
+| 方式 | 命令 |
+|---|---|
+| 双击 | 包根 `activate.cmd` |
+| cmd | `cd /d D:\...\neo5s-temproot-v0.1` 然后 `activate.cmd`（可带参数 `activate.cmd --fresh`） |
+| PowerShell | `cd D:\...\neo5s-temproot-v0.1; .\activate.ps1`；被执行策略拦就用 `powershell -ExecutionPolicy Bypass -File .\activate.ps1` |
+
+入口做的事：找包内 `runtime\python\python.exe` → 找包内 `runtime\platform-tools\adb.exe` → `activate.py all`。
+不需要 Git / Python / platform-tools。
+
+
 
 **Windows 上不需要 Git Bash、不需要装 Python**：
 

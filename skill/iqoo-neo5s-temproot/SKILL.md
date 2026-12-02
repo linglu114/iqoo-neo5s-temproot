@@ -171,11 +171,11 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 上（它含 `USB\Class_ff&SubClass_42&Prot_01` 绑定），本机 `pnputil /enum-drivers` 里 vivo 驱动数为 0。
 官方包里的 `android_winusb.inf` 只覆盖 PID 6001/6003/6005/6007/6009/600B/600D/6FFB，**不含 6013**，对本机 ADB 也无用。
 
-包里有两份驱动，按需：
+包里只带**一份**驱动（精确的 ADB 子集已删，见 `docs/07` §4.22）：
+
 | 文件 | 用途 |
 |---|---|
-| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包（18.9 MB）。ADB / fastboot / **Qualcomm 9008**（`qcser.inf` 含 `PID_9008`）/ MTK / 三星。老系统、驱动被改坏、要进 9008 时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名。 |
-| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB。老系统、驱动被改坏、要进 Qualcomm 9008 / fastboot 时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名。 |
+| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB。ADB / fastboot / **Qualcomm 9008**（`qcser.inf` 含 `PID_9008`）/ MTK / 三星。老系统、驱动被改坏、要进 9008 时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名。 |
 
 ---
 
@@ -183,7 +183,18 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 
 ### 4.1 一键（推荐）
 
-**站在 Release 包根目录（或仓库根目录）执行**，资产路径自动识别，不需要设 `ASSET_DIR`：
+**Windows 上人怎么用**（三选一，效果相同）：
+
+| 方式 | 怎么做 |
+|---|---|
+| 双击 | 资源管理器里双击包根 `activate.cmd`（会自己找包内 Python 与 adb，控制台不关） |
+| cmd | `cd /d <包根>` 然后 `activate.cmd`；带参数如 `activate.cmd --fresh` |
+| PowerShell | `cd <包根>; .\activate.ps1`（若被执行策略拦：`powershell -ExecutionPolicy Bypass -File .\activate.ps1`） |
+
+三个入口做的事：找到包内 `runtime\python\python.exe` → 找包内 `runtime\platform-tools\adb.exe` → 跑 `activate.py all`。
+**不需要装 Git、Python、platform-tools**；失败时它会打印缺什么，不要把 bash 当唯一正路。
+
+**Agent / 已开 shell 时**，站在 Release 包根（或仓库根）执行，资产路径自动识别，不需要设 `ASSET_DIR`：
 
 ```bash
 cd "$ROOT"                # §0.0 推出来的包根；路径有空格/中文要加引号
@@ -195,8 +206,9 @@ python activate.py all --no-probe       # 跳过 probe
 python activate.py all --no-managers    # 不装两个管理器 APK
 ```
 
-（Windows 上人可以直接双击 `activate.cmd`；它做的就是找到 python 后跑 `activate.py`。等价 bash 入口：
-`bash deploy/run-all.sh`，参数名相同。）
+（上面 `python` 若不在 PATH，用包内的：`./runtime/python/python.exe activate.py`（Git-Bash/类 Unix）
+或 `runtime\python\python.exe activate.py`（cmd）。
+等价 bash 入口：`bash deploy/run-all.sh`，参数名相同 —— 但它需要 Git Bash，**只在已装 Git 的机器上用**。）
 
 执行顺序：探测 → 预检 → **boot 闸门**（本 boot 已打靶则自动重启）→ 安装两个管理器 APK → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
 管理器装不上**不阻塞** root 与注入（只告警）；要单独补装：`python activate.py managers`。
