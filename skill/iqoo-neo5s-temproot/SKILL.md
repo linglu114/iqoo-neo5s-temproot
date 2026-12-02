@@ -266,6 +266,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | `adb install` 停在 `Performing Streamed Install` 数分钟不动，屏幕上是最上层「USB 已连接」+ 后台 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页；`verifier_verify_adb_installs=0` 关不掉 | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」），单次 14s；仍失败就手动点亮屏幕点一下 |
 | adb 完全找不到设备（`adb devices` 空，Windows 设备管理器里也没有 ADB Interface） | 驱动没装（老系统）/ 线或口坏 / 手机没开 USB 调试 | 先换线换口；Win10/11 通常用系统 inbox 驱动即可；仍不行跑 `runtime\drivers\install-driver.cmd`（管理员），再 `adb kill-server && adb start-server` |
 | `activate.cmd` 报「找不到 python」/「runtime\python 缺失」 | 解压不完整（runtime 被安全软件删了），或仓库里没跑过 `python deploy/dev/fetch-runtime.py` | Release 包重新解压；仓库里跑 `python deploy/dev/fetch-runtime.py` |
+| `FATAL pull ips.txt 失败 ... cannot create file/directory` | 包被解压到含中文/空格的目录，老版用 `adb pull` 直接新建文件会被 adb 的 ANSI 路径坑（见 docs/07 §4.21） | 当前版 `ne5s.py` 已用 `dev_pull()` 先建空文件占位；若仍报，把包移到纯 ASCII 路径再跑 |
 | adb 一直不回来 | system_server 崩溃循环，或真卡死 | 先等 90s；仍不回来按 §7 处理 |
 
 ---

@@ -146,6 +146,22 @@ def adb(*args, timeout=180, check=False):
     return p
 
 
+def dev_pull(remote, local, timeout=300):
+    """把设备文件拉到本地。
+
+    ★ Windows 上的坑：adb 37.x 在**目标文件不存在**时，如果目标路径含非 ASCII
+    字符（中文目录名），会报 `cannot create file/directory ...: No such file or
+    directory`（它走 ANSI 路径创建文件失败）。先由 Python 建一个空文件占位，adb
+    就只是"覆盖写入"，路径编码问题消失。已实测：中文+空格目录下，新文件名 100%
+    失败，预先 touch 后 100% 成功。见 docs/07 §4.21。
+    """
+    local = Path(local)
+    local.parent.mkdir(parents=True, exist_ok=True)
+    if not local.exists():
+        local.touch()
+    return adb("pull", remote, str(local), timeout=timeout)
+
+
 def sh(cmd, timeout=180):
     """设备 shell（非 root）。返回 stdout（已 strip）。"""
     return adb("shell", cmd, timeout=timeout).stdout.replace("\r", "").strip()
@@ -490,8 +506,9 @@ def cmd_stage_a(args):
         die("采样行数不是数字：%r" % lines)
     ips_local = LOG_DIR / "ips.txt"
     say("拉到本地 %s" % ips_local)
-    if adb("pull", "%s/ips.txt" % DEV_TMP, str(ips_local), timeout=300).returncode != 0:
-        die("pull ips.txt 失败")
+    pp = dev_pull("%s/ips.txt" % DEV_TMP, ips_local)
+    if pp.returncode != 0:
+        die("pull ips.txt 失败 rc=%s：%s" % (pp.returncode, (pp.stderr or pp.stdout).strip()[:400]))
 
     # 2. slide
     hr(); say("[2/4] 抽样 + 求 KASLR slide")

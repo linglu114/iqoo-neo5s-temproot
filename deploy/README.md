@@ -230,6 +230,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | `adb install` 停在 `Performing Streamed Install` 数分钟，屏幕最上层是「USB 已连接」、后台是 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页（`verifier_verify_adb_installs=0` 关不掉） | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」，单次 14s）；仍失败就手动点亮屏幕点一下 |
 | `adb devices` 完全空、设备管理器里也没有 ADB Interface | 驱动（老系统）/ 线 / USB 调试没开 | 换线换口；仍不行管理员跑 `runtime\drivers\install-driver.cmd`，再 `adb kill-server && start-server` |
 | `activate.cmd` 报「找不到 python」/「runtime\python 缺失」 | 解压不完整（杀软删了 runtime），或仓库没生成 runtime | Release 包重新解压；仓库跑 `python deploy/dev/fetch-runtime.py` |
+| `pull ips.txt` 报 `cannot create file/directory` | 中文/空格路径 + adb 新建文件的 ANSI 坑（docs/07 §4.21） | 当前 `dev_pull()` 已规避；老包请更新 |
 | 段 A 后 adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
 
 更完整的机制说明见 `docs/07-全链路流程.md`（§4.3 zygiskd 域、§4.5 注入时序、§4.6 判据纠正、§4.8 崩溃导致注入丢失与恢复）。
@@ -273,6 +274,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | 管理器重复安装（幂等，两行「已安装…跳过」） | ✅ | 1 s |
 | **无人值守 Release 包全流程（先 `adb uninstall org.matrix.vector.manager`，05 自动点「继续安装」把管理器装回）** | ✅ | 2m29s |
 | **Python 线 + 包内 runtime：干净设备（四 App 全卸、`/data/adb` 已清）`./deploy/runtime/python/python.exe activate.py all --retry=2`** | ✅ | 2m21s |
+| **★ 最严格的一次：Release 包解压到 `中文 空格 测试` 目录 + 纯净 PATH（只留 `C:\Windows\System32`，没 Git 没 Python）+ `activate.cmd --retry=1`** | ✅ | **1m09s** |
 
 Windows 入口那次（13:48:44 → 13:51:04）：解压包里的 `activate.cmd` 自己找到 Git Bash → 走 `activate.sh` →
 因为本 boot 已打过靶自动重启 → 第 1 次尝试就全绿（`kernelsu=1` / `zygote64: so=3 libz=3` / `system_server: so=3 libz=3`）。

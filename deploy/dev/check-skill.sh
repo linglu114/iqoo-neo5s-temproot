@@ -124,6 +124,8 @@ done
 if grep -q "package-AGENTS.md" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包会把 AGENTS.md 放在包根"; else bad "make-release 没打 AGENTS.md"; fi
 if grep -q "复制文件路径" "$ROOT/deploy/dev/make-release.sh"; then note "ok  README 教用户「复制文件路径」"; else bad "包内 README 没写粘贴路径的用法"; fi
 
+grep -q 'def dev_pull' "$ROOT/deploy/ne5s.py" || { echo "[SKILL_CHECK] ne5s.py 缺 dev_pull（中文路径 adb pull 坑）"; exit 1; }
+grep -q 'dev_pull(' "$ROOT/deploy/ne5s.py" || { echo "[SKILL_CHECK] dev_pull 未被使用"; exit 1; }
 echo "== 9. Python 线自洽（包内自带 runtime，目标机零安装） =="
 if grep -q "python activate.py" "$SK"; then note "ok  skill 的主命令是 python activate.py"; else bad "skill 没教 python 线"; fi
 if grep -q "ne5s.py" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包带上 deploy/ne5s.py"; else bad "make-release 没带 ne5s.py"; fi
