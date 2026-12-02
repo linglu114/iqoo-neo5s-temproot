@@ -797,16 +797,23 @@ def cmd_reset(args):
     """真·全新：清 /data/adb 下所有模块与 ksud，清 /data/local/tmp，然后重启。"""
     need_device()
     say("banner: 清空 /data/adb（需要当前有 root）")
-    if dev_count("^kernelsu ", "/proc/modules") < 1:
-        warn("当前 boot 没有 root —— 只能清 /data/local/tmp；/data/adb 需要先打一枪")
+    # 判据必须看 su 是否真的能跑：kernelsu 出现在 /proc/modules 不等于 su 立即可用，
+    # 而 su 不可用时 rm 会静默失败、回读也是空串（会被误读成「目录空」）。
+    rooted = (su_out("id -u").strip() == "0")
+    if not rooted:
+        warn("当前 boot su 不可用（没打靶或 ksud 已被删）—— 只能清 /data/local/tmp")
+        warn("/data/adb 需要先打一枪再清；本次不做任何 /data/adb 宣称")
         sh("rm -rf %s/*" % DEV_TMP)
+        say("已清空 %s" % DEV_TMP)
     else:
         su("rm -rf /data/adb/modules /data/adb/modules_update /data/adb/lspd /data/adb/zygisksu "
            "/data/adb/metamodule /data/adb/service.d /data/adb/post-fs-data.d /data/adb/ksu")
         su("rm -f /data/adb/ksud")
-        # 用 root 回读一次，确认真的空了（su 失败时 rm 是静默失败的，不能只信回显）
         left = su_out("ls -A /data/adb 2>/dev/null | tr '\n' ' '").strip()
-        say("已清空 /data/adb（剩余条目：%s）" % (left if left else "无"))
+        if su_out("id -u").strip() != "0":
+            warn("/data/adb 已 rm，但回读时 su 失效（ksud 被删导致）—— 以重启后为准")
+        else:
+            say("已清空 /data/adb（剩余条目：%s）" % (left if left else "无"))
         sh("rm -rf %s/*" % DEV_TMP)
         say("已清空 %s" % DEV_TMP)
     if "--keep-apps" not in args:
