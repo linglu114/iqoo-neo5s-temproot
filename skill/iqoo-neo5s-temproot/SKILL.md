@@ -1,6 +1,6 @@
 ---
 name: iqoo-neo5s-temproot
-description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki-g00caa393cdd5）上，不解锁 BL、不刷写任何分区，通过 GhostLock 内核漏洞拿临时 root，再用 init_module 加载自编译的 KernelSU-Next 模块让管理器接管，并注入 Vector（Xposed）框架。本 skill 同时是给 AI Agent 的执行手册：仓库内有固化的一键入口 deploy/ne5s.py（Windows 包内自带 Python 与 adb，无需 Git Bash），按本文件的协议执行即可完成部署与排障。当用户要在 vivo/iQOO 锁 BL 机器上取临时 root、装 KernelSU、跑 Xposed，或要复现/排障这条链路时使用。Deploy temporary root + KernelSU + Vector (Xposed) on a bootloader-locked iQOO Neo5S without flashing any partition, using the GhostLock kernel exploit and an in-memory KernelSU LKM.
+description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki-g00caa393cdd5）上，不改变启动链状态、不刷写任何分区，通过 GhostLock 内核漏洞拿临时 root，再用 init_module 加载自编译的 KernelSU-Next 模块让管理器接管，并注入 Vector（Xposed）框架。本 skill 同时是给 AI Agent 的执行手册：仓库内有固化的一键入口 deploy/ne5s.py（Windows 包内自带 Python 与 adb，无需 Git Bash），按本文件的协议执行即可完成部署与排障。当用户要在 vivo/iQOO 锁 BL 机器上取临时 root、装 KernelSU、跑 Xposed，或要复现/排障这条链路时使用。Deploy temporary root + KernelSU + Vector (Xposed) on a bootloader-locked iQOO Neo5S without flashing any partition, using the GhostLock kernel exploit and an in-memory KernelSU LKM.
 ---
 
 # iQOO Neo5S 临时 root / KernelSU / Vector 部署
@@ -88,7 +88,7 @@ ls "$ROOT/deploy/ne5s.py" "$ROOT/activate.py" "$ROOT/activate.cmd" | head
 2. **只走固化入口**：`python activate.py setup` → `stage-a` → `stage-b`（或者直接 `python activate.py` 一条到底）。
    等价的 bash 脚本 `deploy/01-setup.sh`/`02-stage-a.sh`/`03-stage-b.sh`/`run-all.sh` 仍然存在且行为一致，但**不要手敲单条 adb 命令做部署**。
 3. **每次 `adb reboot` 后必须确认 `sys.boot_completed=1`** 再继续；否则后续命令全部会打在没起来的系统上。
-4. **失败先看矩阵**（§6），不要改参数重试、不要刷机、不要解锁 BL。
+4. **失败先看矩阵**（§6），不要改参数重试、不要刷机、不要尝试改变启动链状态。
 5. **真卡死立即停手**（§7）：脚本会等 180s，等不到就明确报「请长按电源 10 秒」，此时不要继续发 adb 命令。
 6. **完成后必须贴证据**：`/proc/modules` 有 kernelsu、`ss_so>=3`、`ss_libz>=3` 三行实际输出，而不是「应该成功了」。
 7. **一次开机一枪**：同一 boot 内绝不第二次打靶（会内核 hang，只能长按电源）。
@@ -167,7 +167,7 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 |---|---|---|
 | `runtime/python/` | Python 3.12 embeddable（`python312._pth` 已加 `..\..\deploy`） | ~11 MB |
 | `runtime/platform-tools/` | `adb.exe` + `AdbWinApi.dll` + `AdbWinUsbApi.dll`（37.0.3） | ~8.9 MB |
-| `runtime/drivers/` | vivo 官方 USB 驱动**整包** `vivo_usb_driver_2022.exe`（含 ADB / fastboot / 9008 / MTK） | 18.9 MB |
+| `runtime/drivers/` | vivo 官方 USB 驱动**整包** `vivo_usb_driver_2022.exe`（含 ADB / fastboot / EDL / MTK） | 18.9 MB |
 
 **Win10/11 不需要装驱动**：手机 ADB Interface（`USB\VID_2D95&PID_6013&MI_02`）实测绑在系统 inbox 的 `winusb.inf`
 上（它含 `USB\Class_ff&SubClass_42&Prot_01` 绑定），本机 `pnputil /enum-drivers` 里 vivo 驱动数为 0。
@@ -177,7 +177,7 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 
 | 文件 | 用途 |
 |---|---|
-| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB。ADB / fastboot / **Qualcomm 9008**（`qcser.inf` 含 `PID_9008`）/ MTK / 三星。老系统、驱动被改坏、要进 9008 时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名。 |
+| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB。ADB / fastboot / **EDL**（`qcser.inf` 含 `PID_9008`）/ MTK / 三星。老系统、驱动被改坏、救砖时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名。 |
 
 ---
 
@@ -339,8 +339,8 @@ KernelSU 内核侧 zygisk（ksunext 内核里没有 zygisk 注入代码）、Shi
 
 ## 10. 不要做的事
 
-- 不要 `fastboot flash` / `fastboot oem unlock`（签名校验拒绝，且可能变砖）
-- 不要试 9008 短接强刷（进不去 + ARB 拒绝）
+- 不要尝试任何写分区、改启动链状态的操作（本项目只做内存利用与 `init_module`）
+- 不要拆机短接或进恢复模式强刷（进不去，且可能变砖）
 - 不要在同一次开机里重复打靶
 - 不要在 app 里跑这套脚本（App 域看不到 `/system/bin/su`，mount namespace 不同）
 - 不要把本流程跑在主力机上（会主动 reboot 多次）

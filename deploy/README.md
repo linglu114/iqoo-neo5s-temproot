@@ -162,7 +162,7 @@ bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03
 |---|---|---|
 | `runtime/python/` | Python 3.12.10 embeddable；`python312._pth` 里已加 `..\..\deploy` 与 `..\..\` | ~11 MB |
 | `runtime/platform-tools/` | `adb.exe` 37.0.3 + `AdbWinApi.dll` + `AdbWinUsbApi.dll` | ~8.9 MB |
-| `runtime/drivers/` | vivo 官方 USB 驱动**整包** `vivo_usb_driver_2022.exe`（含 ADB/fastboot/9008/MTK） | 18.9 MB |
+| `runtime/drivers/` | vivo 官方 USB 驱动**整包** `vivo_usb_driver_2022.exe`（含 ADB / fastboot / EDL / MTK） | 18.9 MB |
 
 重建：`python deploy/dev/fetch-runtime.py`（幂等，打印 `RUNTIME_OK`）。仓库里没有 runtime 时，
 `python activate.py` 会自动退回系统 python；`activate.cmd` 会报「runtime\python 缺失 = 解压不完整」。
@@ -175,8 +175,8 @@ bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03
 
 | 文件 | 内容 | 什么时候用 |
 |---|---|---|
-| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB（2022-07-11，Inno Setup） | 老系统（Win7/8）、驱动被改坏、要进 **Qualcomm 9008**（`qcser.inf` 含 `PID_9008`）、fastboot、MTK。双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名 |
-| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB | 老系统、驱动被改坏、要进 9008 / fastboot 时双击装 |
+| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB（2022-07-11，Inno Setup） | 老系统（Win7/8）、驱动被改坏、fastboot 连不上、需要 EDL 救砖时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名 |
+| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包 18.9 MB | 老系统、驱动被改坏、需要救砖 / fastboot 连不上时双击装 |
 
 来源：vivo 降级助手里的 `vivo_usb_driver.exe`，用 `innoextract -s -e -d dre` 解包，路径
 `dre/app/SmartPhoneDriver/WindowsNew/{both_adb_infs,qcom_fre_win10,...}`；整棵驱动树 37.6 MB / 227 文件。

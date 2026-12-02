@@ -11,7 +11,7 @@
 
 **依赖已经自带，不需要安装任何东西**：`runtime/python` 是 Python 3.12 embeddable，`runtime/platform-tools/adb.exe` 是 adb 37.0.3。
 Windows 上 `activate.cmd` 会优先用包内 python，所以**不要求 Git Bash、不要求系统 Python**。
-Win10/11 的 ADB 驱动用系统 inbox 的 `winusb.inf` 即可；只有老系统 / 进 9008 才需要双击 `runtime\drivers\vivo_usb_driver_2022.exe`。
+Win10/11 的 ADB 驱动用系统 inbox 的 `winusb.inf` 即可；只有老系统 / 救砖才需要双击 `runtime\drivers\vivo_usb_driver_2022.exe`。
 
 硬约束（本包所有脚本都已内置）：
 - 不刷写任何分区；只利用内存漏洞 + `init_module` + `/data` 下的文件。
