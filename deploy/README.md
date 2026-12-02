@@ -159,6 +159,8 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 | 模块已装（幂等路径，资产 13 个全 skip） | ✅ | 58 s |
 | reboot 后连跑 3 轮 | ✅ ✅ ✅ | 各 2m17s–2m20s |
 
-修复 `update` 标记问题（见 `docs/07` §4.14）之后，**连续 5 次全流程成功（5/5）**，其中每轮的 KASLR `SLIDE` 都不同（证明每次都是新 boot 新打靶）。
+修复 `update` 标记问题（见 `docs/07` §4.14）之后，**连续 10 次全流程成功（10/10）**：1 次真·全新机器、1 次幂等路径、8 次 reboot 连跑。8 个 reboot 轮次的 KASLR `SLIDE` 全部不同（证明每次都是新 boot 新打靶），没有一轮命中 SLA 安全闸或 pr 卡死。
+
+单轮 2m20s–2m30s；打靶本身的概率性失败（约 1/3 的「SLA 认不出自己 task_struct ⇒ 不开火」，见 `docs/07` §4.17）只需重跑，脚本会快速失败而不是白等 900s。
 
 单轮 2m20s 的构成：reboot+boot 45–50s，采样 18s，打靶 + `POST-A DONE` 13–14s，injector 3–6s，03 判定 2s。
