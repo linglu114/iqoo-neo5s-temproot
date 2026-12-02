@@ -27,17 +27,33 @@
 3. **一次开机只发一枪**。同 boot 内第二次打靶必卡死，失败就是 `adb reboot` 重来。
 4. **临时 root 重启即失效**。不是「装完就永久」，每次开机都要重跑。
 
-**你的入口（按顺序）**：
+**你的入口**：首选一条命令，已经固化（预检 + boot 闸门 + 自动重试 + 日志归档）：
+
+```bash
+bash deploy/run-all.sh                  # 默认最多重试 3 次
+bash deploy/run-all.sh --retry=1         # 只试 1 次
+bash deploy/run-all.sh --reboot          # 强制先重启
+bash deploy/run-all.sh --fresh           # 先清 /data/adb 的模块（真·全新，需当前有 root）
+```
+
+它会：探测 → **预检**（内核 / `perf_event_paranoid=-1` / 13 个资产）→ **boot 闸门**（本 boot 已打靶则自动重启，绝不硬打）
+→ 投放资产 → 段 A → 等 adb 恢复 → 段 B。失败自动 `reboot` 重试，每轮日志落在 `deploy/.work/run_<时间戳>/`。
+
+需要分步定位时（每个都能单独跑）：
 
 ```bash
 bash deploy/00-probe.sh     # 只读探测：内核/锁状态/是否已打过靶/资产是否齐
-bash deploy/01-setup.sh     # 投放 9 个资产到 /data/local/tmp
-bash deploy/02-stage-a.sh   # 采样 → 求 KASLR slide → 打靶 → KSU → zygiskd → injector → kill zygote
+bash deploy/01-setup.sh     # 投放 13 个资产到 /data/local/tmp（幂等）
+bash deploy/02-stage-a.sh   # 采样 → 求 KASLR slide → 打靶 → KSU → 模块 → zygiskd → injector → kill zygote
 bash deploy/03-stage-b.sh   # 等 injector 落盘 → 只读判定
+bash deploy/04-recover.sh   # 独立用途：Vector 失效但 KSU 还在时重新注入，不重打靶
 ```
 
-或 `bash deploy/run-all.sh`。**不要自己写新脚本**——这套已经跑通并固化，改成别的顺序大概率失败
+**不要自己写新脚本**——这套已经跑通并固化（累计 11 次全流程 11 次成功），改成别的顺序大概率失败
 （段 A 里 zygiskd 必须以 `u:r:system_server:s0` 起、lspd 必须在 kill zygote **之后**起，顺序错了静默失败）。
+
+**真卡死就停手**：`pr.log` 停在「即将 punch」、`adb devices` 空且 90 秒不回来 ⇒ 让用户长按电源 10 秒，
+不要继续发 adb 命令（脚本等 180s 会自己停下并提示）。
 
 **唯一可信的判据**（不要用别的）：
 

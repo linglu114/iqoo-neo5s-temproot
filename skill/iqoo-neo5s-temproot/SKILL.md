@@ -1,105 +1,187 @@
 ---
 name: iqoo-neo5s-temproot
-description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki）上，不解锁 BL、不刷写任何分区，通过 GhostLock 内核漏洞拿临时 root，再用 init_module 加载自编译的 KernelSU-Next 模块让管理器接管，并注入 Vector（Xposed）框架。当用户要在 vivo/iQOO 锁 BL 机器上取临时 root、装 KernelSU、跑 Xposed，或要复现/排障这条链路时使用。Deploy temporary root + KernelSU + Vector (Xposed) on a bootloader-locked iQOO Neo5S without flashing any partition, using the GhostLock kernel exploit and an in-memory KernelSU LKM.
+description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki-g00caa393cdd5）上，不解锁 BL、不刷写任何分区，通过 GhostLock 内核漏洞拿临时 root，再用 init_module 加载自编译的 KernelSU-Next 模块让管理器接管，并注入 Vector（Xposed）框架。本 skill 同时是给 AI Agent 的执行手册：仓库内有固化的一键脚本 deploy/run-all.sh，按本文件的协议执行即可完成部署与排障。当用户要在 vivo/iQOO 锁 BL 机器上取临时 root、装 KernelSU、跑 Xposed，或要复现/排障这条链路时使用。Deploy temporary root + KernelSU + Vector (Xposed) on a bootloader-locked iQOO Neo5S without flashing any partition, using the GhostLock kernel exploit and an in-memory KernelSU LKM.
 ---
 
 # iQOO Neo5S 临时 root / KernelSU / Vector 部署
 
-**这是一条「只利用漏洞、不刷写任何分区」的路线**：BL 保持锁定，重启即还原。
+**只利用漏洞、不刷写任何分区**：BL 保持锁定，重启即还原。
 适用于 iQOO Neo5S（V2154A / PD2154）`PD2154_A_9.9.2` / Android 14 / 内核 `5.4.281-qgki-g00caa393cdd5`。
 
-## 何时使用
+仓库提供两条等效路径：
 
-- 用户要在这类 vivo/iQOO 机器上 root，但 BL 锁着、不想/不能解锁
+| 路径 | 入口 | 适用 |
+|---|---|---|
+| **脚本线** | `bash deploy/run-all.sh` | 人手动跑，一条命令到底（已固化：预检 + boot 闸门 + 自动重试 + 日志归档） |
+| **Agent 线** | 本文件 | AI Agent 按下面的协议执行，逐步核对判据 |
+
+两条线用的是同一批脚本，**不要自己发明命令**。
+
+---
+
+## 0. Agent 执行协议（读到这里先照做）
+
+1. **先探测，再动手**：跑 `bash deploy/00-probe.sh`，把输出与 §2 的表逐项核对。任一项不符就停下来说明原因，不要试。
+2. **只走 deploy/ 脚本**：`01-setup.sh` → `02-stage-a.sh` → `03-stage-b.sh`（或者直接 `run-all.sh`）。不要手敲单条 adb 命令做部署。
+3. **每次 `adb reboot` 后必须确认 `sys.boot_completed=1`** 再继续；否则后续命令全部会打在没起来的系统上。
+4. **失败先看矩阵**（§6），不要改参数重试、不要刷机、不要解锁 BL。
+5. **真卡死立即停手**（§7）：脚本会等 180s，等不到就明确报「请长按电源 10 秒」，此时不要继续发 adb 命令。
+6. **完成后必须贴证据**：`/proc/modules` 有 kernelsu、`ss_so>=3`、`ss_libz>=3` 三行实际输出，而不是「应该成功了」。
+7. **一次开机一枪**：同一 boot 内绝不第二次打靶（会内核 hang，只能长按电源）。
+
+---
+
+## 1. 何时使用
+
+- 用户要在锁 BL 的 vivo/iQOO 机器上 root，但不想/不能解锁
 - 要装 KernelSU（管理器显示「工作中 · LKM (GKI1)」）或跑 Xposed（Vector）
 - 要排查这条链路为什么卡住（打靶失败 / 模块加载失败 / Vector 未注入）
 
-**不适用**：内核不是 `5.4.281-qgki-g00caa393cdd5` 的机器——`ctrl.txt` 的符号地址只对这一个内核成立，
-换内核必须重新做符号表（`docs/04`），不要试。
+**不适用**：内核不是 `5.4.281-qgki-g00caa393cdd5` 的机器。`ctrl.txt` 的符号地址只对这一个内核成立，
+换内核必须重做符号表（`docs/04-KernelSU移植.md`），不要试。
 
-## 三条硬约束（违反即事故）
+---
 
-1. **不刷写任何分区**。BL 锁定 + `securebootkeyver=4` + RPMB 权威锁状态，写错即不可逆变砖。
-   允许的只有：内存里的漏洞利用、`init_module` 加载、`/data` 下普通文件读写。
-2. **一次开机只发一枪**。同一 boot 内第二次打靶必卡死。失败就 `adb reboot` 重来。
-3. **临时 root 重启即失效**。每次开机都要重跑；这不是「装完就永久」。
-
-## 前置检查（先做，别跳）
+## 2. 前置检查
 
 ```bash
 bash deploy/00-probe.sh
 ```
 
-必须满足：
-
-| 键 | 期望 | 说明 |
+| 键 | 期望 | 不符时怎么办 |
 |---|---|---|
-| `kernel` | `5.4.281-qgki-g00caa393cdd5` | 不匹配直接停手 |
-| `flash_locked` | `1` | 本项目的前提就是 BL 锁着 |
-| `boot_shot` | `no` | `yes` ⇒ 本 boot 已打过靶，先重启 |
-| `perf_event_paranoid` | `-1` | 不是则 `perf_event_open` 会被拦，采样失败 |
-| `dev_perfips` 等 9 项 | 数字（非 `MISSING`） | 缺则先跑 `deploy/01-setup.sh` |
+| `kernel` | `5.4.281-qgki-g00caa393cdd5` | 直接停手，不要试 |
+| `flash_locked` | `1` | 说明设备已解锁，本流程不适用 |
+| `boot_shot` | `no` | `yes` ⇒ 本 boot 已打过靶，先 `adb reboot`（`run-all.sh` 会自动处理） |
+| `perf_event_paranoid` | `-1` | 采样会不足，先确认内核参数 |
+| `dev_*` 13 项 | 数字，不是 `MISSING` | 跑 `bash deploy/01-setup.sh` 投放资产 |
 
-资产（`ne5s-app/assets/`，不进 git）从 Release 下载或自行编译，缺失时 `01-setup.sh` 会列出清单。
+`deploy/run-all.sh` 会把这张表自动检查一遍（内核不符直接 `die`）。
 
-## 部署
+---
+
+## 3. 资产（不在 git 里）
+
+`ne5s-app/assets/` 需要 13 个文件：`perfips`、`pr`、`absmod`、`kernelsu_prod.ko`、`fixuts_dev.ko`、
+`post.sh`、`injector.sh`、`chk3.sh`、`ctrl.txt`、`ksud`、`meta-overlayfs.zip`、`zygisknext.zip`、`v21.zip`。
+
+获取方式：
+
+- 从仓库 Release 下载 assets 包，解压到 `ne5s-app/assets/`
+- 或自行编译（`ghostlock/build_all.sh`、`ksu-build/`，见 `docs/03` 与 `docs/04`）
+- 或用 `ASSET_DIR=/path/to/assets bash deploy/run-all.sh` 指向别处
+
+缺文件时 `01-setup.sh` 会列清单并说明来源。
+
+---
+
+## 4. 部署
+
+### 4.1 一键（推荐）
 
 ```bash
-bash deploy/01-setup.sh     # 投放 9 个文件到 /data/local/tmp，校验大小
-bash deploy/02-stage-a.sh   # 采样 → 求 slide → 打靶 → KSU → zygiskd → injector → kill zygote
-bash deploy/04-recover.sh   # 仅当 Vector 失效但 KSU 还在：不重打靶，重新注入
-bash deploy/03-stage-b.sh   # 等 injector 落盘 → 只读判定（自己会等 4 分钟）
+bash deploy/run-all.sh                 # 默认最多重试 3 次
+bash deploy/run-all.sh --retry=1        # 只试 1 次，快速验环境
+bash deploy/run-all.sh --reboot         # 强制先重启
+bash deploy/run-all.sh --fresh          # 先清 /data/adb 的模块（真·全新，需当前有 root）
+bash deploy/run-all.sh --no-probe       # 跳过 00-probe
 ```
 
-或一键 `bash deploy/run-all.sh`。
+执行顺序：探测 → 预检 → **boot 闸门**（本 boot 已打靶则自动重启）→ 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+失败自动 `reboot` 重试。每轮日志在 `deploy/.work/run_<时间戳>/`（4 个独立文件）。
 
-**段 A 之后手机会软重启几次、adb 掉线 30–60 秒、App 退出——都是设计行为，不要惊慌也不要重试。**
+### 4.2 分步（失败好定位）
 
-## 成功判据（缺一不可）
+```bash
+bash deploy/01-setup.sh        # 投放 13 个文件并校验大小（幂等，大小一致就跳过）
+bash deploy/02-stage-a.sh      # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd → injector → kill zygote
+bash deploy/03-stage-b.sh      # 等 injector 落盘 → 只读判定（自己会等到 240s）
+bash deploy/04-recover.sh      # 独立用途：Vector 失效但 KSU 还在时，不重打靶，重新注入
+```
 
-段 A 的 `/data/local/tmp/post_prod2.out`：
+**段 A 期间手机会软重启、adb 掉线 30–60 秒——这是设计行为，不要重试、不要拔线。**
+
+---
+
+## 5. 成功判据（缺一不可）
+
+段 A 的 `/data/local/tmp/post_prod2.out` 必须出现：
 
 ```
 init_module OK
 kernelsu 438272 0 - Live 0x... (O)
 zygiskd ready after 2s
-nsdaemon_n=1
-killing zygote64=[...]
+zn-daemon detached after 1s (pid=... ppid=1)
 READY_FOR_B=1
 === POST-A DONE ... ===
 ```
 
-段 B 的 `/data/local/tmp/inject_result.txt`：`ss_so=3 ss_libz=3 zy_so=3 zy_libz=3`
-（判据是 `grep -c 'zygisk_vector/zygisk' /proc/<system_server>/maps`，**不是** `znctl status` 的 `zygote_states`，
-那个字段与注入成败无关；`znctl dump-zn` 在手工注入路径下也恒为 0，不可信。）
+段 B 的 `/data/local/tmp/inject_result.txt` 必须四条全 >=3：
 
-界面：KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073) · API 101」。
+```
+ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
+```
 
-## 卡住了怎么查（按出现频率排序）
+判据来源是 `grep -c zygisk_vector/zygisk /proc/<pid>/maps` 与 `grep -c libzygisk /proc/<pid>/maps`。
+**不要**用 `znctl status` 的 `zygote_states`（与注入成败无关）、也**不要**用 `znctl dump-zn`（手工注入路径下恒为 0）。
+
+界面复核（可选）：KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073) · API 101」。
+
+---
+
+## 6. 失败矩阵（按出现频率）
 
 | 现象 | 根因 | 处理 |
 |---|---|---|
-| `NOSLIDE` | 样本不足或两候选打平 | 不猜，重启重来 |
-| `init_module FAILED (errno=22)` | 符号没解析全，`kptr_restrict` 不是 0 | 看 post 日志里 `kptr_restrict=` 那行 |
-| `nsdaemon_n=0` | zygiskd 落在 `u:r:shell:s0`，无权限 accept zygote | daemon 必须 `runcon u:r:system_server:s0` 起 |
-| `zn_procs=0` + `.abort_msg` 显示 `Module files corrupted` | 模块目录有 KernelSU 的 `update` 待生效标记，zygiskd 视为 pending 直接 abort | `rm -f /data/adb/modules/*/update` 后重启 zygiskd（post.sh 已自动清） |
-| `zy_so=3` 但 `ss_so=0` | lspd 没抢到 `serial`，system_server 二次重启没发生 | 先跑 `deploy/04-recover.sh`，仍失败再整机重启重跑段 A |
-| 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 清理连带杀掉 daemon | **不用重新打靶**，跑 `bash deploy/04-recover.sh`，30–90 秒恢复 |
-| adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
+| `[SEN] 认不出自己的 task_struct ⇒ 一发不盲打`，`post_prod2.out` 不存在 | SLA 安全闸不开火（约 1/3 概率，属漏洞性质）；`CapEff` 全 0 | `adb reboot` 后重跑；`run-all.sh` 会自动重试 |
+| `NOSLIDE` | 样本不足或两候选打平 | 重启重来，不要猜 slide |
+| `init_module FAILED (errno=22)` | undefined 符号没解析全，`kptr_restrict` 不是 0 | 看 post 日志 `kptr_restrict=` 那行；`post.sh` 已自动置 0 |
+| `zn_procs=0` 且 `/data/adb/zygisksu/.abort_msg` = `Module files corrupted` | 模块目录残留 KernelSU 的 `update` 待生效标记 | `rm -f /data/adb/modules/*/update`；`post.sh` 已自动清 |
+| `nsdaemon_n=0` | zygiskd 落在 `u:r:shell:s0`，无权限 accept zygote | daemon 必须 `runcon u:r:system_server:s0` 起（`post.sh` 已内置） |
+| `zy_so=3` 但 `ss_so=0` | lspd 没抢到 `serial`，system_server 没发生二次重启 | 跑 `bash deploy/04-recover.sh`；仍失败则整机重启重跑段 A |
+| 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 连带杀掉 daemon/lspd | **不用重新打靶**，`bash deploy/04-recover.sh`，30–90 秒恢复 |
+| `lspd` 起重了多个、Vector 显示「Dex 优化器包装 已崩溃」 | 多个 lspd 抢 dex2oat socket | 用 `pidof lspd` 逐个 `kill -9`（**不能用 `pkill lspd`**，comm 是 `main`），再 `04-recover.sh` |
+| adb 一直不回来 | system_server 崩溃循环，或真卡死 | 先等 90s；仍不回来按 §7 处理 |
 
-已排除、不要再试的方向：`hook_mode`（0 与 255 都失败）、`linker`（builtin 与 default 都失败）、
-`memory_type`、KernelSU 内核侧 zygisk（ksunext 内核里没有 zygisk 注入代码）、Shizuku UserService（13.6 有 regression）。
+---
 
-## 更深的文档
+## 7. 边界：哪些自动、哪些必须人工
 
+| 情况 | 自动？ |
+|---|---|
+| 本 boot 已打靶 | ✅ `run-all.sh` 自动重启后重来 |
+| SLA 安全闸不开火（约 1/3） | ✅ 自动 reboot 重试（每次约 2 分半） |
+| 资产没推全 / 模块没装 / 注入失败 | ✅ 幂等重试 |
+| **真卡死**（`pr.log` 停在「即将 punch」，USB 整条掉线） | ❌ **必须长按电源 10 秒**。脚本等 180s 会停下并提示 |
+| 内核不匹配 | ❌ 直接拒绝 |
+| 主力机 / 不允许重启 | ❌ 不要跑，本流程会主动 reboot |
+
+判断「真卡死」：`adb devices` 空、`adb kill-server && start-server` 也不回来、且等满 90 秒。
+
+---
+
+## 8. 已排除、不要再试的方向
+
+`hook_mode`（0 与 255 都失败）、`linker`（builtin 与 default 都失败）、`memory_type`、
+KernelSU 内核侧 zygisk（ksunext 内核里没有 zygisk 注入代码）、Shizuku UserService（13.6 有 regression，
+且软重启后必挂）、`znctl status` 的 `zygote_states`、`znctl dump-zn`、App 域直接 exec `su`
+（App/zygote/init 的 mount ns 里都没有 `/system/bin/su`）。
+
+---
+
+## 9. 更深的文档
+
+- `deploy/README.md` —— 脚本参数、失败处理、实测记录（**先看这个**）
+- `docs/07-全链路流程.md` —— 段 A/段 B 时序、zygiskd 的域、判据纠正（排障深水区）
 - `docs/03-GhostLock临时root.md` —— 漏洞原理、三个相、slide 求解
 - `docs/04-KernelSU移植.md` —— struct module/task_struct 布局、CFI、direct hook、6 项 syscall hook
-- `docs/07-全链路流程.md` —— 段 A/段 B 时序、zygiskd 的域、判据纠正（**排障先看这篇**）
-- `deploy/README.md` —— 部署脚本的参数与失败处理
 
-## 不要做的事
+---
+
+## 10. 不要做的事
 
 - 不要 `fastboot flash` / `fastboot oem unlock`（签名校验拒绝，且可能变砖）
 - 不要试 9008 短接强刷（进不去 + ARB 拒绝）
 - 不要在同一次开机里重复打靶
 - 不要在 app 里跑这套脚本（App 域看不到 `/system/bin/su`，mount namespace 不同）
+- 不要把本流程跑在主力机上（会主动 reboot 多次）

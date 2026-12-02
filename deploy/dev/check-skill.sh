@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# deploy/dev/check-skill.sh —— 校验 skill 与仓库实际文件是否自洽
+#
+# 用在改 skill 之后：确保里面引用的脚本/文档都存在，资产清单与实际 ASSETS 一致，
+# 判据关键字在脚本里确实有实现。避免「skill 说的东西仓库里没有」这种双线脱节。
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+SK="$ROOT/skill/iqoo-neo5s-temproot/SKILL.md"
+fail=0
+
+note() { printf '  %s\n' "$*"; }
+bad()  { printf '  MISSING/不一致：%s\n' "$*"; fail=1; }
+
+echo "== 1. skill 引用的 deploy 脚本都存在 =="
+for f in $(grep -oE 'deploy/[A-Za-z0-9._-]+\.sh' "$SK" | sort -u); do
+  if [ -f "$ROOT/$f" ]; then note "ok  $f"; else bad "$f"; fi
+done
+
+echo "== 2. skill 引用的 docs 都存在 =="
+for f in $(grep -oE 'docs/[^ ]+\.md' "$SK" | sort -u); do
+  if [ -f "$ROOT/$f" ]; then note "ok  $f"; else bad "$f"; fi
+done
+
+echo "== 3. skill 的资产清单与 deploy/lib.sh 的 ASSETS 一致 =="
+# shellcheck disable=SC1091
+. "$ROOT/deploy/lib.sh"
+n=0
+for name in $(asset_names); do
+  n=$((n+1))
+  if grep -q "$name" "$SK"; then note "ok  $name"; else bad "skill 未提资产 $name"; fi
+done
+echo "  资产总数=$n"
+grep -q "13 个" "$SK" && note "ok  文中写的是 13 个" || bad "文中资产数量与实际 $n 不一致"
+
+echo "== 4. skill 提到的判据关键字在设备端脚本里存在 =="
+for kw in READY_FOR_B ss_so ss_libz zn_procs abort_msg; do
+  if grep -rq "$kw" "$ROOT/ghostlock/post_prod2.sh" "$ROOT/ghostlock/injector.sh" "$ROOT/ghostlock/chk3.sh" 2>/dev/null; then
+    note "ok  $kw"
+  else
+    bad "判据关键字 $kw 在设备端脚本里找不到"
+  fi
+done
+
+echo "== 5. run-all 支持 skill 里写的四个参数 =="
+for p in --retry= --reboot --fresh --no-probe; do
+  if grep -q -- "$p" "$ROOT/deploy/run-all.sh"; then note "ok  $p"; else bad "run-all 不支持 $p"; fi
+done
+
+echo
+if [ "$fail" = "0" ]; then echo "SKILL_CHECK_OK"; exit 0; else echo "SKILL_CHECK_FAILED"; exit 1; fi
