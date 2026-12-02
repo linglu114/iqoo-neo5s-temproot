@@ -179,6 +179,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | `zn_procs=0` 且 `.abort_msg = ❌ Module files corrupted` | 模块目录残留 KernelSU 的 `update` 待生效标记，zygiskd 判定 pending 后 abort（文件其实没坏） | `rm -f /data/adb/modules/*/update`；已内置到 post.sh 的 `install_mod()` |
 | 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 先跑 `04-recover.sh`；仍失败再整机重启重跑段 A |
 | **用了一段时间后 Vector 突然失效**（`ss_so=0 zy_so=0`，`zn-daemon`/`lspd` 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 清理把 daemon 连带杀掉 | **不用重新打靶**，跑 `bash deploy/04-recover.sh`（实测 30–90 秒恢复） |
+| `adb install` 停在 `Performing Streamed Install` 数分钟，屏幕最上层是「USB 已连接」、后台是 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页（`verifier_verify_adb_installs=0` 关不掉） | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」，单次 14s）；仍失败就手动点亮屏幕点一下 |
 | 段 A 后 adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
 
 更完整的机制说明见 `docs/07-全链路流程.md`（§4.3 zygiskd 域、§4.5 注入时序、§4.6 判据纠正、§4.8 崩溃导致注入丢失与恢复）。

@@ -27,6 +27,33 @@ prep_device() {
   ash "wm dismiss-keyguard" >/dev/null 2>&1 || true
 }
 
+# ---- vivo 安装页自动点按 ----
+# vivo 的第三方 APK 会先弹一个「应用安装」页，要人工点「继续安装」才会真正装；
+# 刚插上 USB 时还会叠一个「USB 已连接」弹窗挡住它。两者都用 uiautomator dump 找坐标点掉。
+ui_tap_from_xml() {
+  local xml="$1" t="$2" b x y
+  b="$(printf '%s' "$xml" | tr '>' '\n' | grep -F "text=\"$t\"" \
+        | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1)"
+  [ -n "$b" ] || return 1
+  b="$(printf '%s' "$b" | grep -oE '[0-9]+' | tr '\n' ' ')"
+  set -- $b
+  [ "$#" -ge 4 ] || return 1
+  x=$(( ($1 + $3) / 2 ))
+  y=$(( ($2 + $4) / 2 ))
+  ash "input tap $x $y" >/dev/null 2>&1
+}
+
+ui_handle_install() {
+  local xml
+  ash "uiautomator dump /sdcard/ui_auto.xml" >/dev/null 2>&1 || return 0
+  xml="$(ash "cat /sdcard/ui_auto.xml 2>/dev/null" 2>/dev/null)"
+  [ -n "$xml" ] || return 0
+  if printf '%s' "$xml" | grep -q 'USB 已连接'; then
+    if ui_tap_from_xml "$xml" "取消"; then say "  已关掉「USB 已连接」弹窗"; fi
+  fi
+  if ui_tap_from_xml "$xml" "继续安装"; then say "  已点「继续安装」"; fi
+  if ui_tap_from_xml "$xml" "安装"; then say "  已点「安装」"; fi
+}
 install_one() {
   local apk_name="$1" pkg="$2" label="$3"
   local apk="$ASSET_DIR/$apk_name"
@@ -41,8 +68,25 @@ install_one() {
   i=1
   while [ "$i" -le 3 ]; do
     say "  安装 $label（第 $i/3 次，$(wc -c < "$apk" | tr -d ' ') B）"
-    out="$(a install -r -g "$(winpath "$apk")" 2>&1)"
+    local logf="$WORK_DIR/.install.$$.log"
+    : > "$logf"
+    a install -r -g "$(winpath "$apk")" > "$logf" 2>&1 &
+    local ipid=$!
+    local waited=0
+    while kill -0 "$ipid" 2>/dev/null; do
+      sleep 4
+      waited=$((waited+4))
+      ui_handle_install
+      if [ "$waited" -ge 240 ]; then
+        warn "  安装 240s 没结束（多半卡在 vivo 安装页），杀掉重试"
+        kill "$ipid" 2>/dev/null
+        break
+      fi
+    done
+    wait "$ipid" 2>/dev/null
     rc=$?
+    out="$(cat "$logf" 2>/dev/null)"
+    rm -f "$logf"
     printf '%s\n' "$out" | sed 's/^/    /'
     if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q 'Success'; then
       say "  ✓ $label 安装成功（$(dev_version "$pkg")）"

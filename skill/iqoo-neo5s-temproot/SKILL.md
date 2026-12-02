@@ -187,6 +187,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | `zy_so=3` 但 `ss_so=0` | lspd 没抢到 `serial`，system_server 没发生二次重启 | 跑 `bash deploy/04-recover.sh`；仍失败则整机重启重跑段 A |
 | 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 连带杀掉 daemon/lspd | **不用重新打靶**，`bash deploy/04-recover.sh`，30–90 秒恢复 |
 | `lspd` 起重了多个、Vector 显示「Dex 优化器包装 已崩溃」 | 多个 lspd 抢 dex2oat socket | 用 `pidof lspd` 逐个 `kill -9`（**不能用 `pkill lspd`**，comm 是 `main`），再 `04-recover.sh` |
+| `adb install` 停在 `Performing Streamed Install` 数分钟不动，屏幕上是最上层「USB 已连接」+ 后台 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页；`verifier_verify_adb_installs=0` 关不掉 | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」），单次 14s；仍失败就手动点亮屏幕点一下 |
 | adb 一直不回来 | system_server 崩溃循环，或真卡死 | 先等 90s；仍不回来按 §7 处理 |
 
 ---
@@ -198,6 +199,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | 本 boot 已打靶 | ✅ `run-all.sh` 自动重启后重来 |
 | SLA 安全闸不开火（约 1/3） | ✅ 自动 reboot 重试（每次约 2 分半） |
 | 资产没推全 / 模块没装 / 注入失败 | ✅ 幂等重试 |
+| vivo 安装确认页（「继续安装」） | ✅ `05-managers.sh` 自动点按；240s 超时重试 |
 | **真卡死**（`pr.log` 停在「即将 punch」，USB 整条掉线） | ❌ **必须长按电源 10 秒**。脚本等 180s 会停下并提示 |
 | 内核不匹配 | ❌ 直接拒绝 |
 | 主力机 / 不允许重启 | ❌ 不要跑，本流程会主动 reboot |
