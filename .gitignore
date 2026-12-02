@@ -77,13 +77,18 @@ ne5s-app/assets/ksud
 ne5s-app/inst.log
 ne5s-app/*.png
 
-# --- 截图：只保留关键证据，其余忽略 ---
+# --- 截图：只保留 docs/img/ 下的关键证据，其余一律忽略 ---
 *.png
-!vec_ok.png
-!vec_status_fixed.png
-!vec_after_inject2.png
-!tb8.png
-!ui_s1.png
+!docs/img/*.png
+
+# --- 开发期转储 / 临时输出（体积大、含本机信息，不入库）---
+crash_dump.txt
+logcat_dump.txt
+install_out.txt
+ui.xml
+
+# --- 本机专用脚本（用户要求不公开；若要从仓库移除见 README 的「本机专用」一节）---
+# local/
 
 
 # Release 产物（~66 MB 二进制，可重打）
@@ -91,3 +96,29 @@ deploy/dist/
 
 # 包内自带依赖（Python embeddable / adb / vivo 驱动，可用 fetch-runtime.py 重建）
 deploy/runtime/
+
+# --- 本机实验存档（一次性脚本与日志，只在本机保留，不进公开仓库）---
+ghostlock/_archive/
+
+# --- 本机专用脚本（不公开）---
+local/
+
+# --- repository cleanup: build artifacts & dumps not in git ---
+__pycache__/
+*.pyc
+.tmp_*
+research/*.html
+research/*.json
+research/*.txt
+shizuku/libs/*.jar
+shizuku/libs/*.aar
+/ksu-apk/
+ksu-build/*.ko.bak
+ksu-build/*.ko.origtm
+ksu-build/*.ko.importns
+ksu-build/*.ko.prev
+/short/
+
+# 本机开发辅助脚本，不入库
+/scripts/
+/local/

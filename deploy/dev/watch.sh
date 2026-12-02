@@ -1,7 +1,7 @@
 #!/bin/bash
-ADB="D:/Data/SDK/Android/platform-tools/adb.exe"
-mkdir -p /d/Data/Work/Project/IQOO-Neo5S/deploy/.work
-LOG=/d/Data/Work/Project/IQOO-Neo5S/deploy/.work/watch.log
+ADB="${ADB:-adb}"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; mkdir -p "$ROOT/deploy/.work"
+LOG="$ROOT/deploy/.work/watch.log"
 : > "$LOG"
 "$ADB" reboot >/dev/null 2>&1
 sleep 10

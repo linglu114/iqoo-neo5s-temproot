@@ -201,7 +201,7 @@ adb shell su -c 'sh /data/local/tmp/install_dex2oat_patch.sh'
 | manager 状态 | 系统状态页 | 三项全绿，Dex 优化器包装 = **支持**；首页 = **已激活** |
 | wrapper 真在跑 | `cmd package compile -m verify -f com.rifsxd.ksunext` | `Success`；logcat 见 `I VectorDex2Oat: Parsed item: [compiler-filter:verify]` / `Spoofing cmdline: Original size 935 -> New size 929` / `Store size set to 3508` → `artd: dex2oat returned code 0` → `ArtService: Dexopt result ... status=PERFORMED` |
 
-截图：`vec_status_fixed.png`（系统状态三项全绿）、`vec_home2.png`（Vector 已激活）。
+截图：`docs/img/vec_status_fixed.png`（系统状态三项全绿）、`docs/img/vec_home2.png`（Vector 已激活）。
 
 ### 8.6 注意
 

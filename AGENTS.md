@@ -44,17 +44,17 @@
 
 | 项 | 值 |
 |---|---|
-| adb | `D:/Data/SDK/Android/platform-tools/adb.exe`，序列号 `34493389160027Q` |
-| NDK clang | `D:/DevEnv/SDKs/Android/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe` |
+| adb | `${ANDROID_HOME}/platform-tools/adb.exe`（或 PATH 里的 adb），设备序列号用 `adb devices` 自查 |
+| NDK clang | `${ANDROID_HOME}/ndk/<版本>/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe` |
 | WSL | Ubuntu-24.04，用户 `builder`（sudo 免密） |
 | 设备内核树 | WSL `/home/builder/kernel-54`（android11-5.4-lts，5.4.302）+ `out-dev`（clang11/LTO/CFI） |
 | clang11 | WSL `/home/builder/clang11/bin`（Android clang 11.0.1 = r383902） |
 | KSU 源码 | WSL `/home/builder/ksunext`（KernelSU-Next v3.4.2） |
 | 符号表 | `ghostlock/syms_all.txt`（179058 行，格式 `addr type name`） |
 | 设备 config | `ksu-build/device_config`（5651 项，来自 `/proc/config.gz`） |
-| apktool | `modules/apktool.jar`（2.11.1）+ `D:/DevEnv/Toolchains/Java/jdk-21/bin/java.exe` |
-| zipalign | `D:/DevEnv/SDKs/Android/build-tools/36.0.0/zipalign.exe`（apk 重打包后必须 `-f -p 4`） |
-| dex 反汇编 | `D:/DevEnv/SDKs/Android/build-tools/36.0.0/dexdump.exe` |
+| apktool | `modules/apktool.jar`（2.11.1）+ `<JDK17+>/bin/java.exe` |
+| zipalign | `${ANDROID_HOME}/build-tools/<版本>/zipalign.exe`（apk 重打包后必须 `-f -p 4`） |
+| dex 反汇编 | `${ANDROID_HOME}/build-tools/<版本>/dexdump.exe` |
 | Xposed 模块 | `/data/adb/modules/zygisk_vector`（Vector v2.1）、`/data/adb/modules/zygisksu`（Zygisk Next 1.5.3）、`/data/adb/modules/meta-overlayfs` |
 
 **Windows 侧 shell 注意事项**
@@ -67,9 +67,9 @@
 
 ## 4. 代码与路径规范
 
-- 项目内脚本**不得出现旧工作区路径**（`.../deepseek-harness/默认工作区`），统一用 `D:/Data/Work/Project/IQOO-Neo5S`。
+- 项目内脚本**不得出现旧工作区路径**（`.../deepseek-harness/默认工作区`），统一用仓库根（`ROOT=$(git rev-parse --show-toplevel)`）。
 - 新增脚本放 `ghostlock/`（利用链）或 `scripts/`（辅助），必须可重复执行。
-- 每次打靶的日志保留在 `ghostlock/run_*.log`，**日志是本项目最重要的证据**，不要删、不要覆盖。
+- 每次打靶的日志保留在 `ghostlock/_archive/run_*.log`（本机存档，不入库），**日志是本项目最重要的证据**，不要删、不要覆盖。
 - 二进制产物（`*.ko`、`build/*`、`ota/*`、`*.apk`、`refs/`）进 `.gitignore`，**构建方法必须写进 docs**，保证可重建。
 - 文档与代码同步：改了核心机制就更新 `docs/` 对应章节，并在 README 的状态表里改状态。
 
@@ -89,7 +89,7 @@
 
 ## 6. 检索优先于试错
 
-遇到卡点先搜（酷安 `C:/Users/linglu/.dsh/skills/coolapk-search/coolapk.mjs`、GitHub、XDA），
+遇到卡点先搜（酷安 `~/.dsh/skills/coolapk-search/coolapk.mjs`、GitHub、XDA），
 确认没有现成方案再自研。本项目的两个客观事实：
 - **社区没有 Neo5S / 5.4.281-qgki 的 KSU 模块**（`refs/temproot-backup` 全量汇总已确认）。
 - 官方与售后是唯一能解 BL 的通道，本项目的临时 root 路线是「不解 BL 的替代方案」。

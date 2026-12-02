@@ -7,7 +7,7 @@
 
 用法：
     python deploy/dev/fetch-runtime.py
-    python deploy/dev/fetch-runtime.py --adb-dir "D:/Data/SDK/Android/platform-tools"
+    python deploy/dev/fetch-runtime.py --adb-dir "%ANDROID_HOME%/platform-tools"
     python deploy/dev/fetch-runtime.py --driver-exe "D:/.../vivo_usb_driver.exe"
 
 它会做三件事：
@@ -80,7 +80,7 @@ def setup_python(force=False):
 def find_adb_dir(explicit):
     cands = [explicit, os.environ.get("ANDROID_SDK_ROOT", ""), os.environ.get("ANDROID_HOME", "")]
     cands = [Path(c) / "platform-tools" for c in cands if c]
-    cands += [Path("D:/Data/SDK/Android/platform-tools"),
+    cands += [Path(os.environ.get("ANDROID_HOME", "")).joinpath("platform-tools"),
               Path(os.environ.get("LOCALAPPDATA", "")) / "Android" / "Sdk" / "platform-tools"]
     found = shutil.which("adb")
     if found:

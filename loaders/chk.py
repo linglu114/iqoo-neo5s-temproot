@@ -1,6 +1,7 @@
 
 import struct
-p=r"D:/Data/Work/Project/IQOO-Neo5S/loaders/firehoseRM6R.elf"
+import os
+p=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'firehoseRM6R.elf')
 d=open(p,'rb').read()
 print("len",len(d))
 print("head16",d[:16].hex(' '))
