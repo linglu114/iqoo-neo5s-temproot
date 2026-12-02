@@ -3,6 +3,7 @@
 exec 2>&1
 echo "=== chk3 $(date) ==="
 echo "who=$(id)"
+echo "su_id=$(su -c id 2>&1)"
 echo "enforce=$(getenforce)"
 echo "uname=$(uname -s)"
 echo "kptr=$(cat /proc/sys/kernel/kptr_restrict 2>/dev/null)"
