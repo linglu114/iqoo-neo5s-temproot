@@ -27,32 +27,34 @@
 3. **一次开机只发一枪**。同 boot 内第二次打靶必卡死，失败就是 `adb reboot` 重来。
 4. **临时 root 重启即失效**。不是「装完就永久」，每次开机都要重跑。
 
-**你的入口**：首选一条命令，已经固化（预检 + boot 闸门 + 自动重试 + 日志归档）：
+**你的入口**：首选一条命令，已经固化（预检 + boot 闸门 + 自动重试 + 日志归档）。
+PC 侧已 **Python 化**，Release 包内自带 `runtime/python`（3.12 embeddable）与 `runtime/platform-tools/adb.exe`，
+所以**目标机器不需要 Git / Python / platform-tools**。
 
-**Windows**（不需要手动开 bash）：
+**Windows**（不需要 Git Bash）：
 
 ```bat
-deploy\activate.cmd                     :: 双击也行，或在 cmd 里运行
-deploy\activate.cmd --retry=1            :: 只试 1 次
-deploy\activate.cmd --fresh              :: 先清 /data/adb 的模块（真·全新，需当前有 root）
+activate.cmd                     :: 包根下双击也行，或在 cmd 里运行
+activate.cmd --retry=1            :: 只试 1 次
+activate.cmd --fresh              :: 先清 /data/adb 的模块（真·全新，需当前有 root）
 ```
 
 ```powershell
-.\deploy\activate.ps1                   # PowerShell 7 优先；被策略拦住就加 -ExecutionPolicy Bypass
+.\activate.ps1                   # PowerShell；被策略拦住就加 -ExecutionPolicy Bypass
 ```
 
-**Linux / macOS / 任意 bash**：
+**任意有 Python 的环境**（仓库里就是这么跑）：
 
 ```bash
-bash deploy/activate.sh                 # 等价入口（找 adb / python → 转 run-all）
-bash deploy/run-all.sh                  # 默认最多重试 3 次
-bash deploy/run-all.sh --retry=1         # 只试 1 次
-bash deploy/run-all.sh --reboot          # 强制先重启
-bash deploy/run-all.sh --fresh           # 先清 /data/adb 的模块（真·全新，需当前有 root）
+python activate.py                     # 默认最多重试 3 次（= all）
+python activate.py all --retry=1        # 只试 1 次
+python activate.py all --reboot         # 强制先重启
+python activate.py all --fresh          # 先清 /data/adb 的模块（真·全新，需当前有 root）
+bash deploy/run-all.sh                  # bash 兼容入口，参数相同
 ```
 
-> `activate.cmd` / `activate.ps1` 只做两件事：找 Git Bash（**自动跳过 WSL 的 bash**，WSL 里 adb 与 `/d/` 路径语义不同）、
-> 把参数原样交给 `activate.sh`。没装 Git for Windows 会明确提示 `winget install --id Git.Git -e`。
+> `activate.cmd` / `activate.ps1` 只做两件事：先找**包内** `runtime\python\python.exe`（再退系统 `py`/`python`）、
+> 把参数原样交给 `activate.py`。所以目标机上什么都不用装；只有 runtime 被删掉时才需要系统 Python。
 
 它会：探测 → **预检**（内核 / `perf_event_paranoid=-1` / 15 个资产）→ **boot 闸门**（本 boot 已打靶则自动重启，绝不硬打）→ **装两个管理器 APK**
 → 投放资产 → 段 A → 等 adb 恢复 → 段 B。失败自动 `reboot` 重试，每轮日志落在 `deploy/.work/run_<时间戳>/`。
@@ -60,13 +62,16 @@ bash deploy/run-all.sh --fresh           # 先清 /data/adb 的模块（真·全
 需要分步定位时（每个都能单独跑）：
 
 ```bash
-bash deploy/00-probe.sh     # 只读探测：内核/锁状态/是否已打过靶/资产是否齐
-bash deploy/05-managers.sh  # 安装 KernelSU-Next / Vector 管理器（幂等）
-bash deploy/01-setup.sh     # 投放 13 个打靶资产到 /data/local/tmp（幂等）
-bash deploy/02-stage-a.sh   # 采样 → 求 KASLR slide → 打靶 → KSU → 模块 → zygiskd → injector → kill zygote
-bash deploy/03-stage-b.sh   # 等 injector 落盘 → 只读判定
-bash deploy/04-recover.sh   # 独立用途：Vector 失效但 KSU 还在时重新注入，不重打靶
+python activate.py probe       # 只读探测：内核/锁状态/是否已打过靶/资产是否齐
+python activate.py managers    # 安装 KernelSU-Next / Vector 管理器（幂等）
+python activate.py setup       # 投放 13 个打靶资产到 /data/local/tmp（幂等）
+python activate.py stage-a     # 采样 → 求 KASLR slide → 打靶 → KSU → 模块 → zygiskd → injector → kill zygote
+python activate.py stage-b     # 等 injector 落盘 → 只读判定
+python activate.py recover     # 独立用途：Vector 失效但 KSU 还在时重新注入，不重打靶
+python activate.py reset       # 清空 /data/adb 的模块与 ksud（真·全新机器；需当前有 root）
 ```
+
+bash 等价物：`deploy/00-probe.sh` … `deploy/04-recover.sh`（行为一致）。
 
 **不要自己写新脚本**——这套已经跑通并固化（累计 11 次全流程 11 次成功），改成别的顺序大概率失败
 （段 A 里 zygiskd 必须以 `u:r:system_server:s0` 起、lspd 必须在 kill zygote **之后**起，顺序错了静默失败）。
@@ -93,7 +98,8 @@ KernelSU 内核侧 zygisk（ksunext 内核里没有这段代码）、Shizuku **U
 **两条部署路线共存**：`deploy/`（PC 端 adb，推荐给 agent）与 `ne5s-app/`（Android App + Shizuku，人工点按钮）。
 两者共用同一套设备端脚本（`post.sh` / `injector.sh` / `chk3.sh`），行为与判据一致。
 
-**给人类安装本仓库 skill**：把 `skill/iqoo-neo5s-temproot/` 复制到 `~/.dsh/skills/`，Agent 即可自动加载。
+**给 Agent 安装本仓库 skill**：把 `skill/iqoo-neo5s-temproot/` 复制到 `~/.dsh/skills/` 即可自动加载；
+**但 Release 包不需要安装**——包里 `SKILL.md` 就在包根第一层，让用户右键复制它的路径贴给 Agent 就行。
 
 ---
 

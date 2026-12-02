@@ -1,7 +1,11 @@
 # deploy —— 不依赖 App 的部署脚本
 
-纯 **PC 端 bash + adb**。不装 App、不连 Shizuku、不要无线调试。
+纯 **PC 端 Python + adb**。不装 App、不连 Shizuku、不要无线调试。
 手机只当一个被 adb 驱动的设备，所有逻辑在电脑上跑。
+
+> **自带依赖**：Release 包内带 `runtime/python/`（Python 3.12 embeddable）、`runtime/platform-tools/adb.exe`、
+> `runtime/drivers/`（vivo 官方 ADB 驱动，仅老系统兜底）。目标机**不需要 Git、不需要装 Python、不需要 platform-tools**。
+> 仓库里没有 `runtime/`（已 gitignore），跑一次 `python deploy/dev/fetch-runtime.py` 生成。
 
 > 适用设备：iQOO Neo5S（V2154A / PD2154），内核 `5.4.281-qgki-g00caa393cdd5`。
 > **内核不匹配会被脚本直接拒绝**——`ctrl.txt` 里的符号地址只对这一个内核成立。
@@ -12,16 +16,20 @@
 
 | 项 | 要求 |
 |---|---|
-| 电脑 | bash（Linux / macOS / Git-Bash 均可；**WSL 的 bash 不行**，adb 与 `/d/` 路径语义不同）、`adb`、`python3` |
+| 电脑（Release 包） | **什么都不用装**：包内自带 Python 3.12 与 adb（Win10/11 也用系统 inbox 的 ADB 驱动） |
+| 电脑（git 仓库） | Python 3.8+（`python`/`py`/`python3` 任一）；adb 走 `ADB` 环境变量或 PATH，或先跑 `fetch-runtime.py` |
 | 手机 | 开启 USB 调试、连上电脑、`adb devices` 能看到 |
 | 资产 | 15 个文件（见 §3，含两个管理器 APK）：Release 包在 `<包根>/assets/`，仓库在 `ne5s-app/assets/`，脚本自动识别 |
 | 状态 | 任意。**本 boot 已打过靶时脚本会自动重启**（一次开机一枪，不会硬来） |
 
 ```bash
-export ADB=/path/to/adb        # 不在 PATH 时指定
+export ADB=/path/to/adb        # 指定 adb（Release 包默认用包内自带的）
 export SERIAL=xxxxxxxx        # 多设备时指定
-bash deploy/00-probe.sh        # 先看一眼设备状态（只读）
+python activate.py probe       # 先看一眼设备状态（只读）；没有 python 就用 ./runtime/python/python.exe
 ```
+
+> 只有 `activate.cmd`/`activate.ps1` 会自动挑包内 python；直接敲 `python activate.py` 时用的是系统 python。
+> Windows 上最省事：双击 `activate.cmd`。
 
 ---
 
@@ -32,51 +40,56 @@ bash deploy/00-probe.sh        # 先看一眼设备状态（只读）
 
 1. 文件管理器里右键包根的 `SKILL.md` →「复制文件路径」；
 2. 粘贴给 Agent，附一句「按这个 skill 把手机部署好」；
-3. Agent 按 SKILL.md 的 §0.0 从路径往上三级推出包根，再使用包内的 `deploy/` 与 `assets/`。
+3. Agent 按 SKILL.md 的 §0.0 确认包根（Release 包里 `SKILL.md` 就在包根第一层，仓库里则往上两级），再使用包内的 `deploy/` 与 `assets/`。
 
 入口是「路径」而不是「安装」，所以包解压到哪个盘、哪一层、路径里有没有中文或空格都不影响
-（含中文+空格的路径已实测：`activate.cmd`、`activate.sh`、资产自动识别全部正常）。
+（含中文+空格的路径已实测：`activate.cmd`、`activate.py`、资产自动识别全部正常）。
 
 包根另有 `AGENTS.md`：如果 Agent 的工作目录就是包根，它会自动读到这个文件并被指到 SKILL.md，连路径都不用贴。
 
 三条入口各管一段：人 → `activate.cmd`；Agent（贴了路径）→ SKILL.md；Agent（工作目录=包根）→ AGENTS.md。
 
+> 包内 `runtime/` 是「自带依赖」：`runtime/python`（3.12 embeddable）、`runtime/platform-tools`（adb 37.0.3）、
+> `runtime/drivers`（vivo 官方 ADB 驱动，仅老系统兜底）。所以**目标机器不需要 Git Bash，也不需要装 Python 或 adb**。
+
 ---
 
 ## 1. 一键
 
-**Windows 上不需要手动开 bash**，两个原生入口都在仓库里：
+**Windows 上不需要 Git Bash、不需要装 Python**：
 
 ```bat
-deploy\activate.cmd                     :: cmd 里运行，或直接双击
-deploy\activate.cmd --retry=1
-deploy\activate.cmd --fresh
+activate.cmd                 :: 包根下，直接双击或在 cmd 里运行
+activate.cmd --retry=1
+activate.cmd --fresh
 ```
 
 ```powershell
-.\deploy\activate.ps1                   # PowerShell 7 优先
-.\deploy\activate.ps1 --retry=1
+.\activate.ps1               # PowerShell（7 优先，5.1 也能跑）
+.\activate.ps1 --retry=1
 ```
 
-它们只做两件事：找 Git Bash（**自动跳过 `C:\Windows\System32\bash.exe` 这个 WSL 存根**，也拒绝 WSL 的 `uname -r`）、
-把参数原样交给 `activate.sh`。找不到 Git Bash 时给出 `winget install --id Git.Git -e --source winget`，
-也可以自行 `set NEO5S_BASH=C:\...\bin\bash.exe` 指定。
+两个入口的逻辑一样：先找**包内** `runtime\python\python.exe`（仓库布局则找 `deploy\runtime\...`），
+找不到才退 `NEO5S_PYTHON` → `py` → `python`，都没有才提示「runtime 缺失，重新解压」。
+随后把参数原样交给 `activate.py`（= `deploy/ne5s.py all`）。
 
-**bash 环境**（Linux / macOS / Git Bash）——站在 Release 包根目录或仓库根目录执行即可，不必设 `ASSET_DIR`：
+**任何有 Python 的环境**（Linux / macOS / Git Bash / cmd）都等价：
 
 ```bash
-bash deploy/activate.sh                 # 等价入口
-bash deploy/run-all.sh                  # 默认最多重试 3 次
-bash deploy/run-all.sh --retry=1         # 只试 1 次（快速验环境）
-bash deploy/run-all.sh --reboot          # 强制先重启一次
-bash deploy/run-all.sh --fresh           # 先清掉 /data/adb 的模块（真·全新，需当前有 root）
-bash deploy/run-all.sh --no-probe        # 跳过 00-probe
-bash deploy/run-all.sh --no-managers     # 不装两个管理器 APK
+cd <包根或仓库根>
+python activate.py                     # 默认最多重试 3 次（= all）
+python activate.py all --retry=1        # 只试 1 次（快速验环境）
+python activate.py all --reboot         # 强制先重启一次
+python activate.py all --fresh          # 先清掉 /data/adb 的模块（真·全新，需当前有 root）
+python activate.py all --no-probe       # 跳过 probe
+python activate.py all --no-managers    # 不装两个管理器 APK
 ```
+
+**bash 兼容入口**（行为一致，旧脚本仍在）：`bash deploy/run-all.sh [同样的参数]`。
 
 它会依次做：探测 → **预检**（内核版本 / `perf_event_paranoid=-1` / 15 个资产）→ **boot 闸门** → **安装两个管理器 APK** → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
 
-管理器装不上**不阻塞** root 与注入（只告警）；补装：`bash deploy/05-managers.sh`（已装会跳过，`--force` 重装）。
+管理器装不上**不阻塞** root 与注入（只告警）；补装：`python activate.py managers`（已装会跳过，`--force` 重装）。
 
 失败会自动 `reboot` 重试（打靶有约 1/3 概率被 SLA 安全闸拦下，属漏洞利用本身的性质）。每次尝试的完整日志落在 `deploy/.work/run_<时间戳>/`。
 
@@ -95,12 +108,15 @@ bash deploy/run-all.sh --no-managers     # 不装两个管理器 APK
 ## 2. 分步（推荐，失败好定位）
 
 ```bash
-bash deploy/05-managers.sh     # 安装两个管理器 APK（幂等；已装就跳过）
-bash deploy/01-setup.sh        # 投放 13 个打靶资产到 /data/local/tmp 并校验大小（两个 APK 不推送）
-bash deploy/02-stage-a.sh      # 采样 → 求 slide → 打靶 → KSU → zygiskd → injector → kill zygote
-bash deploy/03-stage-b.sh      # 等 injector 落盘 → 只读判定
-bash deploy/04-recover.sh      # 仅在 Vector 失效但 KSU 还在时用：不重打靶，重新注入
+python activate.py managers    # 安装两个管理器 APK（幂等；已装就跳过）
+python activate.py setup       # 投放 13 个打靶资产到 /data/local/tmp 并校验大小（两个 APK 不推送）
+python activate.py stage-a     # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd → injector → kill zygote
+python activate.py stage-b     # 等 injector 落盘 → 只读判定
+python activate.py recover     # 仅在 Vector 失效但 KSU 还在时用：不重打靶，重新注入
+python activate.py reset       # 清空 /data/adb 的模块与 ksud（真·全新机器；需当前有 root）
 ```
+
+bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03-stage-b.sh`、`04-recover.sh`、`dev/reset-clean.sh`。
 
 **段 A 之后手机会软重启几次、adb 会掉线 30–60 秒，App 会退出——都是设计行为。**
 
@@ -119,8 +135,22 @@ bash deploy/04-recover.sh      # 仅在 Vector 失效但 KSU 还在时用：不�
 > **全新机器第一次跑会自动装模块**：`post.sh` 的 `[2.5]` 段会 `cp ksud` → `ksud module install` 三个 zip
 > → 手动把 `modules_update/<id>` 合并进 `modules/<id>`。已装的会自动跳过（幂等），所以日常开机重跑不会重复装。
 
-`deploy/lib.sh` 自动在两个位置里找：`<root>/assets/`（Release 包）与 `<root>/ne5s-app/assets/`（仓库）。
+`deploy/lib.sh` 与 `deploy/ne5s.py` 都自动在两个位置里找：`<root>/assets/`（Release 包）与 `<root>/ne5s-app/assets/`（仓库）。
 资产放在别处时才需要 `ASSET_DIR=/other/path`。
+
+### 3.1 自带的 runtime（同样不进 git）
+
+| 目录 | 内容 | 体积 |
+|---|---|---|
+| `runtime/python/` | Python 3.12.10 embeddable；`python312._pth` 里已加 `..\..\deploy` 与 `..\..\` | ~11 MB |
+| `runtime/platform-tools/` | `adb.exe` 37.0.3 + `AdbWinApi.dll` + `AdbWinUsbApi.dll` | ~8.9 MB |
+| `runtime/drivers/` | vivo 官方 `android_winusb.inf` + 签名 `.cat` + amd64 coinstaller，附 `install-driver.cmd` | ~5 MB |
+
+重建：`python deploy/dev/fetch-runtime.py`（幂等，打印 `RUNTIME_OK`）。仓库里没有 runtime 时，
+`python activate.py` 会自动退回系统 python；`activate.cmd` 会报「runtime\python 缺失 = 解压不完整」。
+
+**Win10/11 不需要装驱动**：`C:\Windows\INF\winusb.inf` 里已有 `USB\Class_ff&SubClass_42&Prot_01` 的 inbox 绑定，
+手机 ADB Interface 实测就绑在 `winusb.inf` 上。驱动只给老系统兜底，装法：管理员运行 `runtime\drivers\install-driver.cmd`。
 
 ---
 
@@ -198,6 +228,8 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 先跑 `04-recover.sh`；仍失败再整机重启重跑段 A |
 | **用了一段时间后 Vector 突然失效**（`ss_so=0 zy_so=0`，`zn-daemon`/`lspd` 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 清理把 daemon 连带杀掉 | **不用重新打靶**，跑 `bash deploy/04-recover.sh`（实测 30–90 秒恢复） |
 | `adb install` 停在 `Performing Streamed Install` 数分钟，屏幕最上层是「USB 已连接」、后台是 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页（`verifier_verify_adb_installs=0` 关不掉） | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」，单次 14s）；仍失败就手动点亮屏幕点一下 |
+| `adb devices` 完全空、设备管理器里也没有 ADB Interface | 驱动（老系统）/ 线 / USB 调试没开 | 换线换口；仍不行管理员跑 `runtime\drivers\install-driver.cmd`，再 `adb kill-server && start-server` |
+| `activate.cmd` 报「找不到 python」/「runtime\python 缺失」 | 解压不完整（杀软删了 runtime），或仓库没生成 runtime | Release 包重新解压；仓库跑 `python deploy/dev/fetch-runtime.py` |
 | 段 A 后 adb 一直不回来 | system_server 崩溃循环 | `adb reboot` 后从 01 重来 |
 
 更完整的机制说明见 `docs/07-全链路流程.md`（§4.3 zygiskd 域、§4.5 注入时序、§4.6 判据纠正、§4.8 崩溃导致注入丢失与恢复）。
@@ -240,6 +272,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | 管理器单独安装（16.7 MB + 3.1 MB，第一次跑） | ✅ | 12 s |
 | 管理器重复安装（幂等，两行「已安装…跳过」） | ✅ | 1 s |
 | **无人值守 Release 包全流程（先 `adb uninstall org.matrix.vector.manager`，05 自动点「继续安装」把管理器装回）** | ✅ | 2m29s |
+| **Python 线 + 包内 runtime：干净设备（四 App 全卸、`/data/adb` 已清）`./deploy/runtime/python/python.exe activate.py all --retry=2`** | ✅ | 2m21s |
 
 Windows 入口那次（13:48:44 → 13:51:04）：解压包里的 `activate.cmd` 自己找到 Git Bash → 走 `activate.sh` →
 因为本 boot 已打过靶自动重启 → 第 1 次尝试就全绿（`kernelsu=1` / `zygote64: so=3 libz=3` / `system_server: so=3 libz=3`）。

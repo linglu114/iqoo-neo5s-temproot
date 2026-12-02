@@ -1,6 +1,6 @@
 ---
 name: iqoo-neo5s-temproot
-description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki-g00caa393cdd5）上，不解锁 BL、不刷写任何分区，通过 GhostLock 内核漏洞拿临时 root，再用 init_module 加载自编译的 KernelSU-Next 模块让管理器接管，并注入 Vector（Xposed）框架。本 skill 同时是给 AI Agent 的执行手册：仓库内有固化的一键脚本 deploy/run-all.sh，按本文件的协议执行即可完成部署与排障。当用户要在 vivo/iQOO 锁 BL 机器上取临时 root、装 KernelSU、跑 Xposed，或要复现/排障这条链路时使用。Deploy temporary root + KernelSU + Vector (Xposed) on a bootloader-locked iQOO Neo5S without flashing any partition, using the GhostLock kernel exploit and an in-memory KernelSU LKM.
+description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki-g00caa393cdd5）上，不解锁 BL、不刷写任何分区，通过 GhostLock 内核漏洞拿临时 root，再用 init_module 加载自编译的 KernelSU-Next 模块让管理器接管，并注入 Vector（Xposed）框架。本 skill 同时是给 AI Agent 的执行手册：仓库内有固化的一键入口 deploy/ne5s.py（Windows 包内自带 Python 与 adb，无需 Git Bash），按本文件的协议执行即可完成部署与排障。当用户要在 vivo/iQOO 锁 BL 机器上取临时 root、装 KernelSU、跑 Xposed，或要复现/排障这条链路时使用。Deploy temporary root + KernelSU + Vector (Xposed) on a bootloader-locked iQOO Neo5S without flashing any partition, using the GhostLock kernel exploit and an in-memory KernelSU LKM.
 ---
 
 # iQOO Neo5S 临时 root / KernelSU / Vector 部署
@@ -12,10 +12,13 @@ description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki
 
 | 路径 | 入口 | 适用 |
 |---|---|---|
-| **脚本线** | `deploy/activate.cmd`（Windows）或 `bash deploy/run-all.sh` | 人手动跑，一条命令到底（已固化：预检 + boot 闸门 + 自动重试 + 日志归档） |
-| **Agent 线** | 本文件 | AI Agent 按下面的协议执行，逐步核对判据 |
+| **一键线（人）** | `activate.cmd`（Windows）/ `activate.ps1` / `python activate.py` | 一条命令到底（预检 + boot 闸门 + 自动重试 + 日志归档） |
+| **Agent 线** | 本文件 + `python activate.py` 的分步子命令 | AI Agent 按下面的协议执行，逐步核对判据 |
+| **bash 线（兼容）** | `bash deploy/run-all.sh` | 已有 bash 环境的人 / 旧脚本，行为与 Python 线一致 |
 
-两条线用的是同一批脚本，**不要自己发明命令**。
+三条线用的是同一批逻辑，**不要自己发明命令**。Python 线是主线：Release 包里自带
+`runtime/python`（Python 3.12 embeddable）与 `runtime/platform-tools/adb.exe`，
+所以**目标机器不需要 Git、不需要 Python、不需要 platform-tools**。
 
 Agent 线两种进入方式，等价：
 
@@ -25,12 +28,12 @@ Agent 线两种进入方式，等价：
 > 本文件**不需要、也不应该**被复制到 `~/.dsh/skills/`：`deploy/` 与 `assets/` 相对包根定位，
 > 一搬走就全找不到（这正是下面 §0.0 要解决的问题）。
 
-> **Windows 主机，两种角色分开看**
-> - **人是操作者**：在 cmd 里跑 `deploy\activate.cmd`（或 PowerShell 7 里 `deploy\activate.ps1`）。
->   不要在 Windows 上让用户手敲 `bash`——那要求他自己装好并打开 Git Bash。
->   这两个入口只做「找 Git Bash（跳过 WSL 存根）→ 转交 activate.sh」，参数与 bash 用法完全一致。
-> - **你是 Agent**：直接用 `tools.win_bash` 跑 `bash deploy/run-all.sh`（它本身就是 MSYS bash）。
->   在 release 包根目录跑即可，`lib.sh` 会自动在 `./assets` 与 `./ne5s-app/assets` 之间挑存在的那个。
+> **Windows 主机：不再需要 Git Bash**
+> - **人是操作者**：双击 `activate.cmd`（或 PowerShell 里 `.\activate.ps1`）。
+>   入口先找包内 `runtime\python\python.exe`，找不到才退回系统 `py`/`python`，最后才提示装 Python。
+> - **你是 Agent**：在包根跑 `python activate.py`（若 PATH 里没有 python，直接用包内解释器
+>   `./runtime/python/python.exe activate.py`，Git-Bash 里也能跑）。
+>   环境变量 `ADB` / `SERIAL` / `ASSET_DIR` 仍然有效；子命令与参数见 `python activate.py --help`。
 
 ---
 
@@ -49,17 +52,17 @@ neo5s-temproot-v0.1/
 所以：**如果我是被「复制文件路径」贴进来的，包根 = 我所在的那个目录**，不用做任何路径运算。
 （开发仓库里的副本在 `<仓库>/skill/iqoo-neo5s-temproot/SKILL.md`，那时包根 = 我的目录再往上**两级**。）
 
-两种布局用同一个判据认出来——**包根一定同时有 `deploy/run-all.sh` 和 `assets/`（或 `ne5s-app/assets/`）**：
+两种布局用同一个判据认出来——**包根一定同时有 `deploy/ne5s.py`、`activate.py` 和 `assets/`（或 `ne5s-app/assets/`）**：
 
 ```bash
 # SKILL 换成你的实际路径；路径含空格/中文/括号必须整体加引号
 SKILL="/d/下载/neo5s-temproot-v0.1/SKILL.md"
 
 ROOT="$(cd "$(dirname "$SKILL")" && pwd)"          # 先假设我就在包根
-if [ ! -f "$ROOT/deploy/run-all.sh" ]; then         # 不在，就当仓库布局：我的目录再往上两级
+if [ ! -f "$ROOT/deploy/ne5s.py" ]; then            # 不在，就当仓库布局：我的目录再往上两级
   ROOT="$(cd "$ROOT/../.." && pwd)"
 fi
-ls "$ROOT/deploy/run-all.sh" "$ROOT/deploy/lib.sh" "$ROOT/activate.cmd" | head
+ls "$ROOT/deploy/ne5s.py" "$ROOT/activate.py" "$ROOT/activate.cmd" | head
 ```
 
 三样都在 ⇒ 后面所有 `bash deploy/...` 都先 `cd "$ROOT"` 再执行。
@@ -79,8 +82,9 @@ ls "$ROOT/deploy/run-all.sh" "$ROOT/deploy/lib.sh" "$ROOT/activate.cmd" | head
 
 0. **先按 §0.0 定位包根并自检**；下文所有命令都默认已在包根（`cd "$ROOT"`）下执行。
 
-1. **先探测，再动手**：跑 `bash deploy/00-probe.sh`，把输出与 §2 的表逐项核对。任一项不符就停下来说明原因，不要试。
-2. **只走 deploy/ 脚本**：`01-setup.sh` → `02-stage-a.sh` → `03-stage-b.sh`（或者直接 `run-all.sh`）。不要手敲单条 adb 命令做部署。
+1. **先探测，再动手**：跑 `python activate.py probe`（在包根），把输出与 §2 的表逐项核对。任一项不符就停下来说明原因，不要试。
+2. **只走固化入口**：`python activate.py setup` → `stage-a` → `stage-b`（或者直接 `python activate.py` 一条到底）。
+   等价的 bash 脚本 `deploy/01-setup.sh`/`02-stage-a.sh`/`03-stage-b.sh`/`run-all.sh` 仍然存在且行为一致，但**不要手敲单条 adb 命令做部署**。
 3. **每次 `adb reboot` 后必须确认 `sys.boot_completed=1`** 再继续；否则后续命令全部会打在没起来的系统上。
 4. **失败先看矩阵**（§6），不要改参数重试、不要刷机、不要解锁 BL。
 5. **真卡死立即停手**（§7）：脚本会等 180s，等不到就明确报「请长按电源 10 秒」，此时不要继续发 adb 命令。
@@ -107,7 +111,8 @@ ls "$ROOT/deploy/run-all.sh" "$ROOT/deploy/lib.sh" "$ROOT/activate.cmd" | head
 ## 2. 前置检查
 
 ```bash
-bash deploy/00-probe.sh
+cd "$ROOT"                  # §0.0 推出来的包根
+python activate.py probe    # 没有系统 python 就用 ./runtime/python/python.exe
 ```
 
 | 键 | 期望 | 不符时怎么办 |
@@ -117,9 +122,11 @@ bash deploy/00-probe.sh
 | `boot_shot` | `no` | `yes` ⇒ 本 boot 已打过靶，先 `adb reboot`（`run-all.sh` 会自动处理） |
 | `perf_event_paranoid` | `-1` | 采样会不足，先确认内核参数 |
 | `kptr_restrict` | 可为空 | 空值属正常，`post.sh` 打靶后会置 0，不用管 |
-| `dev_*` 15 项 | 数字，不是 `MISSING` | 跑 `bash deploy/00-fetch-assets.sh`（Release 包不需要，资产已内置）或 `bash deploy/01-setup.sh` 投放 |
+| `dev_*` 15 项 | 数字，不是 `MISSING` | 跑 `python activate.py fetch`（Release 包不需要，资产已内置）或 `python activate.py setup` 投放 |
 
-`deploy/run-all.sh` 会把这张表自动检查一遍（内核不符直接 `die`）。
+`python activate.py`（不带子命令 = all）会把这张表自动检查一遍（内核不符直接退出，不碰设备）。
+**不需要检查**「有没有装 Python / adb / Git」：Release 包自带 `runtime/python` 与 `runtime/platform-tools/adb.exe`，
+`activate.cmd` 会优先用它们。只有 runtime 目录被删掉时才需要系统 python。
 
 ---
 
@@ -139,10 +146,20 @@ bash deploy/00-probe.sh
 | git 仓库 | `<仓库>/ne5s-app/assets/` | 不用，自动找到 |
 | 资产放在别处 | 任意目录 | 要：`ASSET_DIR=/path/to/assets bash deploy/run-all.sh` |
 
-资产从哪来：Release 包的 `assets/` 直接用；从仓库构建则跑 `deploy/00-fetch-assets.sh`（按 `deploy/assets.manifest` 校验 sha256），
-或自行编译（`ghostlock/build_all.sh`、`ksu-build/`，见 `docs/03` 与 `docs/04`）。
+资产从哪来：Release 包的 `assets/` 直接用；从仓库构建则跑 `python activate.py fetch`（等价 `bash deploy/00-fetch-assets.sh`，
+按 `deploy/assets.manifest` 校验 sha256），或自行编译（`ghostlock/build_all.sh`、`ksu-build/`，见 `docs/03` 与 `docs/04`）。
 
-缺文件时 `01-setup.sh` 会列清单并说明来源。
+缺文件时 setup 会列出缺哪几项并说明来源，**不会静默跳过**。
+
+除了 15 个资产，Release 包还自带 `runtime/`（不进 git）：
+
+| 目录 | 内容 | 体积 |
+|---|---|---|
+| `runtime/python/` | Python 3.12 embeddable（`python312._pth` 已加 `..\..\deploy`） | ~11 MB |
+| `runtime/platform-tools/` | `adb.exe` + `AdbWinApi.dll` + `AdbWinUsbApi.dll`（37.0.3） | ~8.9 MB |
+| `runtime/drivers/` | vivo 官方 `android_winusb.inf` + 签名 cat + coinstaller，附 `install-driver.cmd`（需管理员） | ~5 MB |
+
+**Win10/11 不需要装驱动**：ADB Interface 走系统 inbox 的 `winusb.inf`（判据见 §6）。驱动只给老系统/异常环境兜底。
 
 ---
 
@@ -153,30 +170,36 @@ bash deploy/00-probe.sh
 **站在 Release 包根目录（或仓库根目录）执行**，资产路径自动识别，不需要设 `ASSET_DIR`：
 
 ```bash
-cd "$ROOT"          # §0.0 推出来的包根；路径有空格/中文要加引号
-bash deploy/run-all.sh                 # 默认最多重试 3 次
-bash deploy/run-all.sh --retry=1        # 只试 1 次，快速验环境
-bash deploy/run-all.sh --reboot         # 强制先重启
-bash deploy/run-all.sh --fresh          # 先清 /data/adb 的模块（真·全新，需当前有 root）
-bash deploy/run-all.sh --no-probe       # 跳过 00-probe
-bash deploy/run-all.sh --no-managers    # 不装两个管理器 APK
+cd "$ROOT"                # §0.0 推出来的包根；路径有空格/中文要加引号
+python activate.py                     # 默认最多重试 3 次（= all）
+python activate.py all --retry=1        # 只试 1 次，快速验环境
+python activate.py all --reboot         # 强制先重启
+python activate.py all --fresh          # 先清 /data/adb 的模块（真·全新，需当前有 root）
+python activate.py all --no-probe       # 跳过 probe
+python activate.py all --no-managers    # 不装两个管理器 APK
 ```
 
-执行顺序：探测 → 预检 → **boot 闸门**（本 boot 已打靶则自动重启）→ 安装两个管理器 APK → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
-管理器装不上**不阻塞** root 与注入（只告警）；要单独补装：`bash deploy/05-managers.sh`。
-失败自动 `reboot` 重试。每轮日志在 `deploy/.work/run_<时间戳>/`（4 个独立文件）。
+（Windows 上人可以直接双击 `activate.cmd`；它做的就是找到 python 后跑 `activate.py`。等价 bash 入口：
+`bash deploy/run-all.sh`，参数名相同。）
 
-正常耗时：**1–3 分钟**（含必要时的自动重启）。第一次跑最慢，模块装完后续更快。
+执行顺序：探测 → 预检 → **boot 闸门**（本 boot 已打靶则自动重启）→ 安装两个管理器 APK → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+管理器装不上**不阻塞** root 与注入（只告警）；要单独补装：`python activate.py managers`。
+失败自动 `reboot` 重试。每轮日志在 `deploy/.work/run_<时间戳>/`（每个步骤一个独立文件）。
+
+正常耗时：**2–4 分钟**（含必要时的自动重启；2026-12-02 干净设备实测 2m21s）。第一次跑最慢，模块装完后续更快。
 
 ### 4.2 分步（失败好定位）
 
 ```bash
-bash deploy/05-managers.sh     # 安装两个管理器 APK（幂等，已装就跳过；--force 重装）
-bash deploy/01-setup.sh        # 投放 13 个打靶资产并校验大小（幂等；两个 APK 不推送）
-bash deploy/02-stage-a.sh      # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd → injector → kill zygote
-bash deploy/03-stage-b.sh      # 等 injector 落盘 → 只读判定（自己会等到 240s）
-bash deploy/04-recover.sh      # 独立用途：Vector 失效但 KSU 还在时，不重打靶，重新注入
+python activate.py managers    # 安装两个管理器 APK（幂等，已装就跳过；--force 重装）
+python activate.py setup       # 投放 13 个打靶资产并校验大小（幂等；两个 APK 不推送）
+python activate.py stage-a     # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd → injector → kill zygote
+python activate.py stage-b     # 等 injector 落盘 → 只读判定（自己会等到 240s）
+python activate.py recover     # 独立用途：Vector 失效但 KSU 还在时，不重打靶，重新注入
+python activate.py reset       # 清空 /data/adb 的模块与 ksud（真·全新机器；需当前有 root）
 ```
+
+bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03-stage-b.sh`、`04-recover.sh`、`dev/reset-clean.sh`。
 
 **段 A 期间手机会软重启、adb 掉线 30–60 秒——这是设计行为，不要重试、不要拔线。**
 
@@ -210,6 +233,7 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 
 ```bash
 export MSYS2_ARG_CONV_EXCL='*'
+ADB=adb                          # PATH 里没有 adb 就用包内自带：runtime/platform-tools/adb.exe
 
 # 1) 内核模块是否加载
 adb shell 'grep -i kernelsu /proc/modules'
@@ -240,6 +264,8 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 连带杀掉 daemon/lspd | **不用重新打靶**，`bash deploy/04-recover.sh`，30–90 秒恢复 |
 | `lspd` 起重了多个、Vector 显示「Dex 优化器包装 已崩溃」 | 多个 lspd 抢 dex2oat socket | 用 `pidof lspd` 逐个 `kill -9`（**不能用 `pkill lspd`**，comm 是 `main`），再 `04-recover.sh` |
 | `adb install` 停在 `Performing Streamed Install` 数分钟不动，屏幕上是最上层「USB 已连接」+ 后台 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页；`verifier_verify_adb_installs=0` 关不掉 | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」），单次 14s；仍失败就手动点亮屏幕点一下 |
+| adb 完全找不到设备（`adb devices` 空，Windows 设备管理器里也没有 ADB Interface） | 驱动没装（老系统）/ 线或口坏 / 手机没开 USB 调试 | 先换线换口；Win10/11 通常用系统 inbox 驱动即可；仍不行跑 `runtime\drivers\install-driver.cmd`（管理员），再 `adb kill-server && adb start-server` |
+| `activate.cmd` 报「找不到 python」/「runtime\python 缺失」 | 解压不完整（runtime 被安全软件删了），或仓库里没跑过 `python deploy/dev/fetch-runtime.py` | Release 包重新解压；仓库里跑 `python deploy/dev/fetch-runtime.py` |
 | adb 一直不回来 | system_server 崩溃循环，或真卡死 | 先等 90s；仍不回来按 §7 处理 |
 
 ---
@@ -271,7 +297,8 @@ KernelSU 内核侧 zygisk（ksunext 内核里没有 zygisk 注入代码）、Shi
 
 ## 9. 更深的文档
 
-- `deploy/README.md` —— 脚本参数、失败处理、实测记录（**先看这个**）
+- `deploy/README.md` —— 入口参数、失败处理、实测记录（**先看这个**）
+- `deploy/runtime/README.txt` —— 包内自带的 Python / adb / vivo 驱动来源与许可
 - `docs/07-全链路流程.md` —— 段 A/段 B 时序、zygiskd 的域、判据纠正（排障深水区）
 - `docs/03-GhostLock临时root.md` —— 漏洞原理、三个相、slide 求解
 - `docs/04-KernelSU移植.md` —— struct module/task_struct 布局、CFI、direct hook、6 项 syscall hook

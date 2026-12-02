@@ -1,92 +1,64 @@
 @echo off
-rem ============================================================
-rem  iQOO Neo5S temporary-root deploy launcher (Windows cmd)
-rem  Finds Git Bash, rejects WSL bash, hands over to activate.sh
-rem
-rem  Usage:  activate.cmd [--retry=1] [--fresh] [--no-probe] [-h]
-rem  Env:    NEO5S_BASH=C:\path\to\bin\bash.exe
-rem ============================================================
+rem ===========================================================================
+rem  iQOO Neo5S temporary-root one-click launcher (Windows)
+rem  Two layouts are supported:
+rem    package : <root>\activate.cmd + <root>\activate.py + <root>\runtime\python
+rem    repo    : <repo>\deploy\activate.cmd + <repo>\activate.py + <repo>\deploy\runtime\python
+rem  Uses the bundled Python when present, else py/python from PATH. No Git Bash.
+rem ===========================================================================
 setlocal EnableExtensions
-chcp 65001 >nul 2>&1
-
+chcp 65001 >nul
 set "HERE=%~dp0"
-set "BASH="
+set "ROOT=%HERE%"
+if not exist "%ROOT%activate.py" if exist "%HERE%..\activate.py" set "ROOT=%HERE%..\"
+if not exist "%ROOT%activate.py" goto :nopkg
 
-if defined NEO5S_BASH if exist "%NEO5S_BASH%" set "BASH=%NEO5S_BASH%"
-if defined BASH goto :havebash
+rem runtime dir: next to this script (repo layout) or next to activate.py (package)
+set "RT="
+if exist "%HERE%runtime\python\python.exe" set "RT=%HERE%runtime"
+if not defined RT if exist "%ROOT%runtime\python\python.exe" set "RT=%ROOT%runtime"
 
-rem --- bash on PATH (skips the WSL stub in System32) ---
-for /f "delims=" %%i in ('where bash 2^>nul') do call :try_bash "%%i"
-if defined BASH goto :havebash
+set "PY="
+if defined RT set "PY=%RT%\python\python.exe"
+if not defined PY if defined NEO5S_PYTHON if exist "%NEO5S_PYTHON%" set "PY=%NEO5S_PYTHON%"
+if not defined PY (
+  for %%C in (py python) do (
+    if not defined PY (
+      where %%C >nul 2>&1 && %%C -c "import sys" >nul 2>&1 && set "PY=%%C"
+    )
+  )
+)
+if not defined PY goto :nopython
 
-rem --- common Git for Windows locations ---
-call :try_bash "%ProgramFiles%\Git\bin\bash.exe"
-call :try_bash "%ProgramFiles(x86)%\Git\bin\bash.exe"
-call :try_bash "%LOCALAPPDATA%\Programs\Git\bin\bash.exe"
-call :try_bash "%USERPROFILE%\scoop\apps\git\current\bin\bash.exe"
-if defined BASH goto :havebash
+if defined RT if exist "%RT%\platform-tools\adb.exe" set "PATH=%RT%\platform-tools;%PATH%"
 
-rem --- versioned toolbox: D:\DevEnv\Toolchains\Git\<ver>\bin\bash.exe ---
-for /d %%d in ("D:\DevEnv\Toolchains\Git\*") do call :try_bash "%%d\bin\bash.exe"
-if defined BASH goto :havebash
-
-rem --- derive from git.exe: <root>\cmd\git.exe -> <root>\bin\bash.exe ---
-for /f "delims=" %%i in ('where git 2^>nul') do call :from_git "%%i"
-if defined BASH goto :havebash
-goto :nobash
-
-:try_bash
-if defined BASH goto :eof
-if not exist "%~1" goto :eof
-echo "%~1" | findstr /i /c:"\System32\bash.exe" >nul
-if not errorlevel 1 goto :eof
-set "BASH=%~1"
-goto :eof
-
-:from_git
-if defined BASH goto :eof
-for %%p in ("%~dp1..") do if exist "%%~fp\bin\bash.exe" set "BASH=%%~fp\bin\bash.exe"
-goto :eof
-
-:havebash
-set "MSYS_NO_PATHCONV=1"
-rem 交给 bash 的路径必须用正斜杠：MSYS bash 不会把 D:\... 反斜杠路径当文件
-set "HEREU=%HERE:\=/%"
-set "ASSET_DIR=%HEREU%assets"
-"%BASH%" -c "uname -r 2>/dev/null | grep -qi microsoft"
-if errorlevel 1 goto :goodbash
-echo [ERROR] found a WSL bash, not Git Bash: "%BASH%"
-echo         This package needs MSYS/Git Bash so that adb and /d/ paths behave.
-goto :nobash
-
-:goodbash
-echo [launcher] bash = "%BASH%"
-echo [launcher] running "%HEREU%activate.sh" %*
-echo.
-"%BASH%" "%HEREU%activate.sh" %*
+echo [%DATE% %TIME%] package root: %ROOT%
+echo [%DATE% %TIME%] python: %PY%
+"%PY%" "%ROOT%activate.py" %*
 set "RC=%ERRORLEVEL%"
-if "%RC%"=="0" goto :done
 echo.
-echo [launcher] exit code %RC%
-echo [launcher] full logs under "deploy\.work\run_*\"
+if not "%RC%"=="0" (
+  echo [FAIL] exit code %RC%
+  echo        logs are in deploy\.work\run_*
+  pause
+)
+exit /b %RC%
+
+:nopkg
+echo [ERROR] activate.py not found next to activate.cmd (or one level up).
+echo         Run activate.cmd from the extracted package root.
 pause
+exit /b 1
 
-:done
-endlocal & exit /b %RC%
-
-:nobash
+:nopython
 echo.
-echo [ERROR] Git Bash (bash.exe) not found on this machine.
+echo [ERROR] No Python 3 found.
 echo.
-echo   This package is driven by bash scripts, so it needs Git for Windows.
-echo     winget install --id Git.Git -e --source winget
-echo     scoop install git
-echo   Or point at an existing one:
-echo     set NEO5S_BASH=C:\Program Files\Git\bin\bash.exe
-echo     activate.cmd
-echo.
-echo   You can also run activate.ps1 from PowerShell 7.
+echo   This package ships its own Python at runtime\python\python.exe.
+echo   If that folder is missing the archive was extracted incompletely -
+echo   re-extract the whole zip (7-Zip: right click -^> Extract to ...).
+echo   Or install Python 3: winget install --id Python.Python.3.12 -e
+echo   Or point at an existing one: set NEO5S_PYTHON=D:\Python312\python.exe
 echo.
 pause
-endlocal & exit /b 2
-
+exit /b 1

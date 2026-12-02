@@ -86,5 +86,8 @@ ne5s-app/*.png
 !ui_s1.png
 
 
-# Release 产物（23 MB 二进制，可重打）
+# Release 产物（~66 MB 二进制，可重打）
 deploy/dist/
+
+# 包内自带依赖（Python embeddable / adb / vivo 驱动，可用 fetch-runtime.py 重建）
+deploy/runtime/

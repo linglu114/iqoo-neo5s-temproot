@@ -59,14 +59,26 @@ for a in ksu-manager.apk vector-manager.apk; do
   grep -q "$a" "$ROOT/deploy/lib.sh" && note "ok  ASSETS 含 $a" || bad "ASSETS 缺 $a"
 done
 
-echo "== 6. Windows / bash 三个入口都在，且行为一致 =="
-for f in deploy/activate.sh deploy/activate.cmd deploy/activate.ps1; do
+echo "== 6. 三个入口都在，且都走 Python 线（不需要 Git Bash） =="
+for f in deploy/activate.sh deploy/activate.cmd deploy/activate.ps1 activate.py deploy/ne5s.py; do
   if [ -f "$ROOT/$f" ]; then note "ok  $f"; else bad "$f"; fi
 done
-if grep -q "System32" "$ROOT/deploy/activate.cmd"; then note "ok  cmd 会跳过 WSL 的 bash"; else bad "cmd 没做 WSL 排除"; fi
-if grep -q "microsoft" "$ROOT/deploy/activate.cmd"; then note "ok  cmd 会校验 uname 不是 WSL"; else bad "cmd 缺 WSL 运行时校验"; fi
-if grep -q "activate.sh" "$ROOT/deploy/activate.ps1"; then note "ok  ps1 转发 activate.sh"; else bad "ps1 没转发 activate.sh"; fi
-if grep -q "activate.cmd" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包会带上三个入口"; else bad "make-release 没带 Windows 入口"; fi
+if grep -q 'runtime\\python\\python.exe' "$ROOT/deploy/activate.cmd"; then
+  note "ok  cmd 优先用包内 python"
+else
+  bad "cmd 没找包内 runtime\\python（目标机就还得装 Python）"
+fi
+if grep -q "activate.py" "$ROOT/deploy/activate.cmd" && grep -q "activate.py" "$ROOT/deploy/activate.ps1"; then
+  note "ok  cmd / ps1 都转发 activate.py"
+else
+  bad "Windows 入口没转发 activate.py"
+fi
+if grep -q "activate.py" "$ROOT/deploy/activate.sh"; then note "ok  activate.sh 转发 activate.py"; else bad "activate.sh 没转发 activate.py"; fi
+if grep -q "activate.cmd" "$ROOT/deploy/dev/make-release.sh" && grep -q "activate.py" "$ROOT/deploy/dev/make-release.sh"; then
+  note "ok  打包会带上三个入口 + activate.py"
+else
+  bad "make-release 没带全入口"
+fi
 
 echo "== 7. Release 包开箱即用（子代理实测暴露的三个坑已修） =="
 if grep -q 'ROOT_DIR/assets' "$ROOT/deploy/lib.sh"; then
@@ -93,7 +105,7 @@ fi
 echo "== 8. 路径即入口：SKILL.md 在包根第一层，Agent 一眼能看到（任意解压位置） =="
 if grep -q "0.0 第一步：确认包根" "$SK"; then note "ok  skill 有 §0.0 包根确认"; else bad "skill 缺 §0.0（粘贴路径后 Agent 不知道包根）"; fi
 if grep -q "包根 = 我所在的那个目录" "$SK"; then note "ok  写明包根=SKILL.md 所在目录"; else bad "skill 没写包根推导规则"; fi
-if grep -q "往上三级" "$SK"; then note "ok  兼容仓库布局（往上三级）"; else bad "skill 没写仓库布局回退"; fi
+if grep -q "往上" "$SK" && grep -q "两级" "$SK"; then note "ok  兼容仓库布局（往上两级）"; else bad "skill 没写仓库布局回退"; fi
 if grep -q '被复制到' "$SK"; then note "ok  明确禁止复制 skill 目录"; else bad "skill 没禁止复制到 ~/.dsh/skills"; fi
 if grep -q 'cd "$ROOT"' "$SK"; then note "ok  命令以 cd \"\$ROOT\" 为前提"; else bad "命令没以包根为前提"; fi
 if grep -q 'cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/SKILL.md"' "$ROOT/deploy/dev/make-release.sh"; then
@@ -111,6 +123,14 @@ for f in deploy/package-AGENTS.md; do
 done
 if grep -q "package-AGENTS.md" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包会把 AGENTS.md 放在包根"; else bad "make-release 没打 AGENTS.md"; fi
 if grep -q "复制文件路径" "$ROOT/deploy/dev/make-release.sh"; then note "ok  README 教用户「复制文件路径」"; else bad "包内 README 没写粘贴路径的用法"; fi
+
+echo "== 9. Python 线自洽（包内自带 runtime，目标机零安装） =="
+if grep -q "python activate.py" "$SK"; then note "ok  skill 的主命令是 python activate.py"; else bad "skill 没教 python 线"; fi
+if grep -q "ne5s.py" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包带上 deploy/ne5s.py"; else bad "make-release 没带 ne5s.py"; fi
+if grep -q "runtime" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包带上 runtime/"; else bad "make-release 没打 runtime（包内就没有自带 Python/adb）"; fi
+if grep -q "^deploy/runtime/" "$ROOT/.gitignore"; then note "ok  deploy/runtime/ 已 gitignore"; else bad ".gitignore 没排除 deploy/runtime/"; fi
+if [ -f "$ROOT/deploy/dev/fetch-runtime.py" ]; then note "ok  runtime 可重建（fetch-runtime.py）"; else bad "缺 fetch-runtime.py"; fi
+if grep -q "runtime" "$ROOT/deploy/package-AGENTS.md"; then note "ok  包根 AGENTS.md 说明自带依赖"; else bad "package-AGENTS 没说 runtime"; fi
 
 echo
 if [ "$fail" = "0" ]; then echo "SKILL_CHECK_OK"; exit 0; else echo "SKILL_CHECK_FAILED"; exit 1; fi

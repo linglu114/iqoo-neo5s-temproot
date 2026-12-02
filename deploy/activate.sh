@@ -1,41 +1,29 @@
 #!/usr/bin/env bash
-# 一键激活：解压后直接 bash activate.sh   （Windows 上优先用 activate.cmd / activate.ps1）
-#
-# 做的事：检查 adb / python → 指向包内 assets → 走 deploy/run-all.sh（预检 / boot 闸门 / 重试）
+# activate.sh —— Linux / macOS / Git-Bash 一键入口（Windows 优先用 activate.cmd / activate.ps1）
+# 只做一件事：找到 python3，把控制权交给包根的 activate.py。
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$HERE"
+[ -f "$ROOT/activate.py" ] || ROOT="$(cd "$HERE/.." && pwd)"
+if [ ! -f "$ROOT/activate.py" ]; then
+  echo "[FATAL] 找不到 $ROOT/activate.py（请在解压后的包根执行）" >&2
+  exit 1
+fi
 
-# 资产目录：外部传了就用外部的；否则包内 assets/；再否则退回主仓库的 ne5s-app/assets
-ASSET_DIR="${ASSET_DIR:-}"
-if [ -z "$ASSET_DIR" ]; then
-  if [ -d "$HERE/assets" ]; then
-    ASSET_DIR="$HERE/assets"
-  elif [ -d "$HERE/../ne5s-app/assets" ]; then
-    ASSET_DIR="$(cd "$HERE/../ne5s-app/assets" && pwd)"
-  else
-    ASSET_DIR="$HERE/assets"
+PY=""
+for c in python3 python; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys; assert sys.version_info >= (3, 8)" >/dev/null 2>&1; then
+    PY="$c"; break
   fi
-fi
-export ASSET_DIR
-
-ADB_BIN="${ADB:-adb}"
-if ! command -v "$ADB_BIN" >/dev/null 2>&1 && [ ! -x "$ADB_BIN" ]; then
-  echo "[FATAL] 找不到 adb（$ADB_BIN）。装 Android platform-tools，或用 ADB=/path/to/adb 指定" >&2
+done
+if [ -z "$PY" ]; then
+  echo "[FATAL] 找不到 Python 3.8+（Windows 包内自带，Linux 需要自己装 python3）" >&2
   exit 1
 fi
 
-# slide.py 需要 Python 3（采样地址聚类），缺了会在段 A 中途才失败，提前拦住
-if ! command -v python >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1 && ! command -v py >/dev/null 2>&1; then
-  echo "[FATAL] 找不到 python（求 KASLR slide 需要 Python 3）。装 Python 3 后重试" >&2
-  exit 1
-fi
+# 有自带 adb 就优先用它（Windows 的包内 runtime 在 Git-Bash 下也能跑）
+for d in "$HERE/runtime/platform-tools" "$ROOT/runtime/platform-tools"; do
+  if [ -x "$d/adb" ] || [ -x "$d/adb.exe" ]; then PATH="$d:$PATH"; export PATH; break; fi
+done
 
-# 两种布局都支持：包根/activate.sh + 包根/deploy/run-all.sh，或仓库内 deploy/activate.sh
-if [ -f "$HERE/deploy/run-all.sh" ]; then
-  RUN_ALL="$HERE/deploy/run-all.sh"
-else
-  RUN_ALL="$HERE/run-all.sh"
-fi
-
-cd "$(dirname "$RUN_ALL")"
-exec bash "$RUN_ALL" "$@"
+exec "$PY" "$ROOT/activate.py" "$@"
