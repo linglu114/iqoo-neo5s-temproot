@@ -98,7 +98,6 @@ preflight() {
   pep=$(ash "cat /proc/sys/kernel/perf_event_paranoid 2>/dev/null" | tr -d '\r')
   say "perf_event_paranoid=${pep:-?}"
   [ "$pep" = "-1" ] || warn "perf_event_paranoid 不是 -1，perfips 可能采集不到足够样本"
-  check_assets || die "资产不全"
   say "资产齐全（$ASSET_DIR）"
   say "boot_id=$(dev_boot_id)"
   say "kernelsu=$(dev_count kernelsu /proc/modules)"
@@ -110,6 +109,9 @@ say "iQOO Neo5S 临时 root + KernelSU + Vector —— 全流程"
 say "硬约束：只利用漏洞，不刷写任何分区；临时 root 重启即失效"
 say "参数：retry=$RETRY reboot=$FORCE_REBOOT fresh=$FRESH"
 hr
+
+# 资产检查放在设备检查之前：没插手机也能先告诉你缺哪几个资产
+check_assets || die "资产不全 —— 先跑 bash deploy/00-fetch-assets.sh（NEO5S_ASSET_SRC=<本地目录> 或 ASSET_URL_BASE=<下载前缀>）"
 
 need_device
 
