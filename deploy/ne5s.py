@@ -803,9 +803,12 @@ def cmd_reset(args):
     else:
         su("rm -rf /data/adb/modules /data/adb/modules_update /data/adb/lspd /data/adb/zygisksu "
            "/data/adb/metamodule /data/adb/service.d /data/adb/post-fs-data.d /data/adb/ksu")
-        sh("rm -rf %s/*" % DEV_TMP)
         su("rm -f /data/adb/ksud")
-        say("已清空 /data/adb 与 %s" % DEV_TMP)
+        # 用 root 回读一次，确认真的空了（su 失败时 rm 是静默失败的，不能只信回显）
+        left = su_out("ls -A /data/adb 2>/dev/null | tr '\n' ' '").strip()
+        say("已清空 /data/adb（剩余条目：%s）" % (left if left else "无"))
+        sh("rm -rf %s/*" % DEV_TMP)
+        say("已清空 %s" % DEV_TMP)
     if "--keep-apps" not in args:
         for pkg in (PKG_TOOLBOX, PKG_SZ, PKG_KSU, PKG_VEC):
             p = adb("uninstall", pkg, timeout=120)
