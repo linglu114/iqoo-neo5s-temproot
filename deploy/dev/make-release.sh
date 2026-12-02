@@ -59,6 +59,12 @@ if ! command -v "$ADB_BIN" >/dev/null 2>&1 && [ ! -x "$ADB_BIN" ]; then
   exit 1
 fi
 
+# slide.py 需要 Python 3（采样地址聚类），缺了会在段 A 中途才失败，提前拦住
+if ! command -v python >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1 && ! command -v py >/dev/null 2>&1; then
+  echo "[FATAL] 找不到 python（求 KASLR slide 需要 Python 3）。装 Python 3 后重试" >&2
+  exit 1
+fi
+
 cd "$HERE"
 exec bash "$HERE/deploy/run-all.sh" "$@"
 EOS
@@ -68,6 +74,10 @@ if command -v chmod >/dev/null 2>&1; then chmod +x "$STAGE/activate.sh"; fi   # 
 cat > "$STAGE/README.txt" <<'EOS'
 iQOO Neo5S 临时 root + KernelSU + Vector —— 一键包 v0.1
 ======================================================
+
+前置（电脑上）：
+    - adb（Android platform-tools），手机开 USB 调试并连上
+    - Python 3（求 KASLR slide 用；PATH 里有 python/python3/py 即可）
 
 用法（电脑上，手机已开 USB 调试并连上）：
 
