@@ -122,3 +122,6 @@ ksu-build/*.ko.prev
 # 本机开发辅助脚本，不入库
 /scripts/
 /local/
+
+# 本机存档：与「不解锁 BL」定位无关的早期调研（不进公开仓库）
+research/_local/
