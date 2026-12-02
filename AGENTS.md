@@ -77,7 +77,9 @@
 
 ## 5. Git 规范
 
-- **只建本地仓库，绝不上传到 GitHub/Gitee 等任何平台**（用户未授权）。
+- **仓库已开源**（2026-12-03 用户授权）：<https://github.com/linglu114/iqoo-neo5s-temproot>，主分支 `master`，首个发布 `v1.0.0`。日常提交可正常 push；**新建仓库或换平台仍要用户明确授权**。
+- **Release 只挂两个资产**：`neo5s-temproot-<ver>.zip` 与 `neo5s-toolbox-<ver>.apk`；tar.gz、`SHA256SUMS` 文件、日志都不上传，校验值写进 release notes。
+- 发布前跑 `bash deploy/dev/check-skill.sh`（必须 `SKILL_CHECK_OK`）与 `NEO5S_VER=vX.Y.Z bash deploy/dev/make-release.sh`。
 - 提交信息格式：`<区域>: <做了什么>`，例如
   - `ghostlock: 修复 find_self_task 假阳性，加几何闸门`
   - `ksu: 定位 5.4 崩溃点 ksu_syscall_hook_init`
