@@ -25,6 +25,7 @@ import rikka.shizuku.Shizuku;
 public class MainActivity extends Activity {
     private TextView logView;
     private TextView statusView;
+    private TextView tipView;
     private ScrollView scrollView;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private static final int REQ = 1001;
@@ -56,14 +57,22 @@ public class MainActivity extends Activity {
         statusView.setText("状态读取中…（点这里刷新）");
         statusView.setOnClickListener(v -> refreshStatus());
 
+        // 常驻提示：段 A 的注入阶段一定会重启一次 zygote（实测一次），用户第一次看到屏幕闪/App 消失
+        // 很容易误以为崩溃，所以把这句话放在最显眼的位置，并写进段 A 的确认框与日志。
+        tipView = new TextView(this);
+        tipView.setTextSize(10);
+        tipView.setPadding(8, 4, 8, 4);
+        tipView.setText("提示：段 A 走到注入阶段会让 zygote 重启一次（屏幕闪一下、本 App 自动退出）。" +
+                "这是正常流程、不是崩溃，也不会重启整台手机。等 2-3 分钟后重开本 App 点「7. 段 B」。");
+
         b1 = btn("");
         b2 = btn("");
         b3 = btn("");
         b4 = btn("4. 检查 Shizuku（授权 + shell 域）");
         b5 = btn("5. 环境自检");
-        b6 = btn("6. 段 A：打靶 → KSU → 模块 → 注入（App 会退出）");
+        b6 = btn("6. 段 A：打靶 → KSU → 模块 → 注入（注入时重启 zygote 一次）");
         b7 = btn("7. 段 B：自检（Vector 是否注入）");
-        b8 = btn("8. 崩溃后修复（软重启后重建注入，App 会退出）");
+        b8 = btn("8. 崩溃后修复（注入时同样重启 zygote 一次）");
         b9 = btn("9. 清空日志");
 
         logView = new TextView(this);
@@ -74,6 +83,7 @@ public class MainActivity extends Activity {
         scrollView.addView(logView);
 
         root.addView(statusView);
+        root.addView(tipView);
         for (Button b : new Button[]{b1, b2, b3, b4, b5, b6, b7, b8, b9}) root.addView(b);
         root.addView(scrollView, new LinearLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -105,7 +115,9 @@ public class MainActivity extends Activity {
             confirm("段 A：打靶 → KSU → 模块 → 注入",
                     "会做：打一枪 GhostLock 拿 root → 加载 KSU → 装 3 个模块（幂等）→ 起 zygiskd → 起 lspd → kill zygote64。\n\n" +
                     "⚠ 一次开机只能打一枪。如果本 boot 已经打过（KSU 已在 /proc/modules 里），请改用「8. 崩溃后修复」。\n\n" +
-                    "点「执行」后 App 会自己消失，属正常。等 2-3 分钟后重开点「7. 段 B」。",
+                    "⚠ 走到注入阶段会让 zygote 重启一次：屏幕闪一下、本 App 自动退出。\n" +
+                    "这是正常流程，不是崩溃；整台手机不会重启（boot_id 不变）。\n\n" +
+                    "等 2-3 分钟后重开本 App 点「7. 段 B」看结果。",
                     () -> { b6.setEnabled(false); pipe.runAAsync(); });
         });
 
@@ -122,7 +134,8 @@ public class MainActivity extends Activity {
                     "适用：手机界面突然重启/卡一下（system_server 或 zygote 软重启），KSU 还在但 Vector 失效。\n\n" +
                     "会做：清掉死掉的 zn-daemon / lspd → 重新起 daemon → 等 nsdaemon → 起 lspd → kill zygote64。\n" +
                     "前提：本 boot 已经打过靶（KSU 已加载）+ 模块已装（段 A 装过）。\n\n" +
-                    "点「执行」后 App 会自己消失，属正常。等 1-2 分钟后重开点「7. 段 B」。",
+                    "⚠ 同样会重启 zygote 一次：屏幕闪一下、本 App 退出，属正常。\n" +
+                    "等 1-2 分钟后重开点「7. 段 B」。",
                     () -> { b8.setEnabled(false); pipe.runRecoverAsync(); });
         });
 

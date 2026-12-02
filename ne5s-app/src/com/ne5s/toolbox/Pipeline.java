@@ -63,7 +63,8 @@ public class Pipeline {
         long t0 = System.currentTimeMillis();
         try {
             try { new File(act.getExternalFilesDir(null), "pipeline.log").delete(); } catch (Throwable ignored) {}
-            log("=== 段 A 开始（打靶 → KSU → zygiskd → lspd，不重启 zygote）===");
+            log("=== 段 A 开始（打靶 → KSU → 模块 → zygiskd → lspd → 注入）===");
+            log("    流程内会让 zygote 重启一次（注入的唯一窗口）：屏幕闪一下、本 App 退出，属正常。");
             // 先清掉上一次的自检结果，避免段 B 读到旧数据
             File stale = new File(act.getExternalFilesDir(null), "inject_result.txt");
             if (stale.exists() && !stale.delete()) log("[warn] 旧 inject_result.txt 删不掉");
@@ -145,7 +146,8 @@ public class Pipeline {
                     log("      " + sh("nohup setsid sh /data/local/tmp/injector.sh > /data/local/tmp/injector.out 2>&1 </dev/null & echo inj_pid=$!").trim());
                     sleep(3000);
                     log("      injector 进程数=" + sh("ps -A | grep -c '[i]njector.sh'").trim());
-                    log("⚠ injector 会立刻 kill zygote64，本 App 马上退出，属正常。约 2 分钟后重开点「7. 段 B」");
+                    log("⚠ injector 会立刻 kill zygote64（本流程唯一一次重启），本 App 马上退出，属正常。");
+                    log("   重启的是 zygote，不是整台手机（boot_id 不变，KSU 仍在）。约 2 分钟后重开点「7. 段 B」");
                     break;
                 }
                 if (outTail.contains("killing zygote64")) break; // 兼容旧版 post.sh
@@ -276,6 +278,7 @@ public class Pipeline {
             log("（判据：ss_so 是 system_server 里 zygisk_vector 模块 so 的段数，>=3 才算注入成功）");
             if (ssSo >= 3) {
                 log("✅ 成功：system_server 已加载 zygisk_vector 模块 so（" + ssSo + " 段），Vector 框架生效");
+                log("（段 A 里那一次 zygote 重启就是注入窗口，不是崩溃；本 boot 的 KSU 不受影响）");
             } else if (zySo >= 3) {
                 log("⚠ zygote 有模块 so（" + zySo + " 段）但 system_server 没有 —— injector 里的 lspd 没能把 ss 顶掉重启。");
                 log("   处理：重跑段 A（injector 会再试一轮），成功后 injector.out 会有 INJECT_OK。");
