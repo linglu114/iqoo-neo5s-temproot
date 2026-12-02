@@ -41,7 +41,7 @@
 6. 设备端脚本都在 /data/local/tmp/*.sh，日志在同目录 *.out 与 /data/local/tmp/pr.log。
 ```
 
-> 项目结构 skill 的正文随后补齐；在它落地前，提示词里的备用路径（AGENTS.md + docs/07）就是可用的地图。
+> 项目结构 skill 就在 `skill/neo5s-project-map/SKILL.md`；万一读不到，再用 AGENTS.md + docs/07 兜底。
 
 ---
 
@@ -162,7 +162,7 @@ python deploy/ne5s.py reset    # 清空 /data/adb（真·全新机器）
 ```
 IQOO-Neo5S/
 ├── deploy/        PC 端部署（ne5s.py、bash 脚本、Release 打包工具、运行时）
-├── skill/         Agent 手册：iqoo-neo5s-temproot（部署）、neo5s-project-map（结构，规划中）
+├── skill/         Agent 手册：iqoo-neo5s-temproot（怎么部署）、neo5s-project-map（本仓地图）
 ├── ne5s-app/      Android App（Toolbox）+ Shizuku 路线
 ├── ghostlock/     GhostLock 利用链：pr.c / perfips.c / slide 求解 / 设备端脚本
 ├── ksu-build/     内核模块构建配置（KSU-Next 移植补丁、设备 config）
@@ -170,6 +170,8 @@ IQOO-Neo5S/
 ├── research/      前期调研：设备资料与方案评估
 └── loaders/       Qualcomm firehose（备用，未使用）
 ```
+
+`skill/neo5s-project-map` 只随仓库分发，不进 Release 包（包内只有部署用的 `SKILL.md`）。
 
 二进制资产（`perfips` / `pr` / `absmod` / `*.ko` / 模块 zip / 管理器 APK）不进 git，Release 包内已附带；
 从源码重建见 [docs/03](docs/03-GhostLock临时root.md)、[docs/04](docs/04-KernelSU移植.md)、[docs/06](docs/06-Xposed框架.md)。
@@ -236,4 +238,4 @@ IQOO-Neo5S/
   源码 = 上游对应 tag + 本仓 `ghostlock/patch_*.py` + [docs/04](docs/04-KernelSU移植.md) 的构建步骤，可完整重建。
 - Zygisk Next 的许可已变更，随包分发的是二进制；如需商用或再分发，请先确认你所使用版本的许可。
 
-*最后更新：2026-12-02*
+*最后更新：2026-12-03*

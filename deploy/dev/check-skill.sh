@@ -137,5 +137,13 @@ if grep -q "^deploy/runtime/" "$ROOT/.gitignore"; then note "ok  deploy/runtime/
 if [ -f "$ROOT/deploy/dev/fetch-runtime.py" ]; then note "ok  runtime 可重建（fetch-runtime.py）"; else bad "缺 fetch-runtime.py"; fi
 if grep -q "runtime" "$ROOT/deploy/package-AGENTS.md"; then note "ok  包根 AGENTS.md 说明自带依赖"; else bad "package-AGENTS 没说 runtime"; fi
 
+echo "== 10. 项目地图 skill 存在且被 README 引用 =="
+PM="$ROOT/skill/neo5s-project-map/SKILL.md"
+if [ -f "$PM" ]; then note "ok  skill/neo5s-project-map/SKILL.md"; else bad "缺 project-map skill"; fi
+if grep -q 'skill/neo5s-project-map/SKILL.md' "$ROOT/README.md"; then note "ok  README 指向 project-map"; else bad "README 没指向 project-map"; fi
+if grep -q '三条铁律' "$PM" 2>/dev/null; then note "ok  project-map 写了铁律"; else bad "project-map 缺铁律"; fi
+if grep -q '不可信' "$PM" 2>/dev/null; then note "ok  project-map 标了不可信输出"; else bad "project-map 缺不可信清单"; fi
+if grep -q 'neo5s-project-map' "$ROOT/deploy/dev/make-release.sh"; then bad "project-map 不该进 Release 包"; else note "ok  project-map 不进 Release 包"; fi
+
 echo
 if [ "$fail" = "0" ]; then echo "SKILL_CHECK_OK"; exit 0; else echo "SKILL_CHECK_FAILED"; exit 1; fi

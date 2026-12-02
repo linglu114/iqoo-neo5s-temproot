@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # deploy/dev/make-release.sh —— 打自包含 Release 包（脚本 + 15 个资产 + 自带 Python/adb）
 #
-# 产物：deploy/dist/neo5s-temproot-v0.1/            （目录，方便检查）
-#       deploy/dist/neo5s-temproot-v0.1.tar.gz      （Linux/macOS Agent 用）
-#       deploy/dist/neo5s-temproot-v0.1.zip          （Windows 用户用）
+# 产物：deploy/dist/neo5s-temproot-<VER>/            （目录，方便检查）
+#       deploy/dist/neo5s-temproot-<VER>.tar.gz      （Linux/macOS Agent 用）
+#       deploy/dist/neo5s-temproot-<VER>.zip          （Windows 用户用）
 #       deploy/dist/SHA256SUMS
 #
 # 包内结构：
@@ -21,7 +21,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VER="v0.1"
+VER="${NEO5S_VER:-v1.0.0}"
 NAME="neo5s-temproot-$VER"
 DIST="$ROOT/deploy/dist"
 STAGE="$DIST/$NAME"
@@ -69,7 +69,7 @@ if command -v chmod >/dev/null 2>&1; then chmod +x "$STAGE/activate.sh"; fi   # 
 
 # ---- README.txt ----
 cat > "$STAGE/README.txt" <<EOS
-iQOO Neo5S 临时 root + KernelSU + Vector —— 一键包 v0.1
+iQOO Neo5S 临时 root + KernelSU + Vector —— 一键包 $VER
 ======================================================
 
 这个包自带 Python 与 adb，Windows 上不需要装 Git / Python / platform-tools。
