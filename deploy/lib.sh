@@ -8,7 +8,14 @@ set -uo pipefail
 # ---- 路径 ----
 DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$DEPLOY_DIR/.." && pwd)"
-ASSET_DIR="${ASSET_DIR:-$ROOT_DIR/ne5s-app/assets}"
+if [ -z "${ASSET_DIR:-}" ]; then
+  # 两种布局：release 包内资产在 <root>/assets，仓库里在 ne5s-app/assets
+  if [ -d "$ROOT_DIR/assets" ]; then
+    ASSET_DIR="$ROOT_DIR/assets"
+  else
+    ASSET_DIR="$ROOT_DIR/ne5s-app/assets"
+  fi
+fi
 WORK_DIR="${WORK_DIR:-$DEPLOY_DIR/.work}"   # 本地临时产物（ips.txt / 日志），已 gitignore
 
 # ---- 设备 ----

@@ -56,5 +56,27 @@ if grep -q "microsoft" "$ROOT/deploy/activate.cmd"; then note "ok  cmd 会校验
 if grep -q "activate.sh" "$ROOT/deploy/activate.ps1"; then note "ok  ps1 转发 activate.sh"; else bad "ps1 没转发 activate.sh"; fi
 if grep -q "activate.cmd" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包会带上三个入口"; else bad "make-release 没带 Windows 入口"; fi
 
+echo "== 7. Release 包开箱即用（子代理实测暴露的三个坑已修） =="
+if grep -q 'ROOT_DIR/assets' "$ROOT/deploy/lib.sh"; then
+  note "ok  lib.sh 会自动找到 <root>/assets（Release 包布局）"
+else
+  bad "lib.sh 没有 Release 包布局回退，包里跑 run-all 会 FATAL 资产不全"
+fi
+if grep -q "MSYS2_ARG_CONV_EXCL" "$SK" && grep -q "MSYS2_ARG_CONV_EXCL" "$ROOT/deploy/README.md"; then
+  note "ok  skill 与 README 都给了 MSYS 转义正确的取证命令"
+else
+  bad "缺可直接复制的取证命令（MSYS2_ARG_CONV_EXCL）"
+fi
+if grep -q "没有 .tee." "$SK"; then
+  note "ok  skill 写明本机没有 tee（别用 | tee）"
+else
+  bad "skill 未提示 tee 缺失"
+fi
+if grep -q "已知非致命" "$SK"; then
+  note "ok  skill 注明 fixuts errno=22 非致命"
+else
+  bad "skill 未注明 fixuts 失败非致命，会误导 Agent 重启"
+fi
+
 echo
 if [ "$fail" = "0" ]; then echo "SKILL_CHECK_OK"; exit 0; else echo "SKILL_CHECK_FAILED"; exit 1; fi

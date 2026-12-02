@@ -14,7 +14,7 @@
 |---|---|
 | 电脑 | bash（Linux / macOS / Git-Bash 均可；**WSL 的 bash 不行**，adb 与 `/d/` 路径语义不同）、`adb`、`python3` |
 | 手机 | 开启 USB 调试、连上电脑、`adb devices` 能看到 |
-| 资产 | `ne5s-app/assets/` 下 13 个文件（见 §3；含首次部署用的 `ksud` 与三个模块 zip） |
+| 资产 | 13 个文件（见 §3）：Release 包在 `<包根>/assets/`，仓库在 `ne5s-app/assets/`，脚本自动识别 |
 | 状态 | 任意。**本 boot 已打过靶时脚本会自动重启**（一次开机一枪，不会硬来） |
 
 ```bash
@@ -44,7 +44,7 @@ deploy\activate.cmd --fresh
 把参数原样交给 `activate.sh`。找不到 Git Bash 时给出 `winget install --id Git.Git -e --source winget`，
 也可以自行 `set NEO5S_BASH=C:\...\bin\bash.exe` 指定。
 
-**bash 环境**（Linux / macOS / Git Bash）：
+**bash 环境**（Linux / macOS / Git Bash）——站在 Release 包根目录或仓库根目录执行即可，不必设 `ASSET_DIR`：
 
 ```bash
 bash deploy/activate.sh                 # 等价入口
@@ -96,7 +96,8 @@ bash deploy/04-recover.sh      # 仅在 Vector 失效但 KSU 还在时用：不�
 > **全新机器第一次跑会自动装模块**：`post.sh` 的 `[2.5]` 段会 `cp ksud` → `ksud module install` 三个 zip
 > → 手动把 `modules_update/<id>` 合并进 `modules/<id>`。已装的会自动跳过（幂等），所以日常开机重跑不会重复装。
 
-从 Release 下载时，解压到 `ne5s-app/assets/` 即可；也可以用 `ASSET_DIR=/other/path` 指向别处。
+`deploy/lib.sh` 自动在两个位置里找：`<root>/assets/`（Release 包）与 `<root>/ne5s-app/assets/`（仓库）。
+资产放在别处时才需要 `ASSET_DIR=/other/path`。
 
 ---
 
@@ -130,6 +131,17 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 
 最终界面：KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073) · API 101」。
 
+### 4.0 直接可复制的取证命令（Windows/MSYS）
+
+```bash
+export MSYS2_ARG_CONV_EXCL='*'
+adb shell 'grep -i kernelsu /proc/modules'
+adb shell 'grep -E "init_module OK|READY_FOR_B|POST-A DONE" /data/local/tmp/post_prod2.out'
+adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.txt'
+```
+
+不这样写的话，MSYS 会把 `/data/local/tmp/...` 改写成 Windows 路径，报 `No such file or directory`。
+
 ### 4.1 实测记录（2026-12-02 07:09–07:10，boot `e5503b26`，`run-all.sh` 一键全绿）
 
 ```
@@ -156,7 +168,8 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | `NOSLIDE` | 样本不足 / 两个候选打平 | **不要猜**，整机重启重来 |
-| `init_module FAILED (errno=22)` | 符号没解析全（`kptr_restrict` 被 GhostLock 改回或没改成 0） | 看 `post_prod2.out` 里 `kptr_restrict=` 行 |
+| `--- [1] fixuts ---` 段 `init_module FAILED (errno=22)` / `fixuts_rc=1` | **已知非致命**（uname 已由 GhostLock 覆盖层修好） | 不处理；判据只看 `--- [2] KernelSU ---` 的 `init_module OK` |
+| `--- [2] KernelSU ---` 段 `init_module FAILED (errno=22)` | 符号没解析全（`kptr_restrict` 被 GhostLock 改回或没改成 0） | 看 `post_prod2.out` 里 `kptr_restrict=` 行 |
 | `nsdaemon_n=0` | zygiskd 落在 shell 域（权限不足） | 段 A 里 daemon 必须 `runcon u:r:system_server:s0` |
 | `zn_procs=0` 且 `.abort_msg = ❌ Module files corrupted` | 模块目录残留 KernelSU 的 `update` 待生效标记，zygiskd 判定 pending 后 abort（文件其实没坏） | `rm -f /data/adb/modules/*/update`；已内置到 post.sh 的 `install_mod()` |
 | 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 先跑 `04-recover.sh`；仍失败再整机重启重跑段 A |
@@ -197,6 +210,8 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 | 模块已装（幂等路径，资产 13 个全 skip） | ✅ | 58 s |
 | reboot 后连跑 3 轮 | ✅ ✅ ✅ | 各 2m17s–2m20s |
 | **Windows `activate.cmd`（解压包内，从 cmd 拉起）** | ✅ | 2m20s |
+| 无上下文子代理 + skill（旧包，需手动 `ASSET_DIR=./assets`） | ✅ | 1m12s |
+| **修复后 Release 包内直接 `bash deploy/run-all.sh`（不设 `ASSET_DIR`）** | ✅ | 2m16s |
 
 Windows 入口那次（13:48:44 → 13:51:04）：解压包里的 `activate.cmd` 自己找到 Git Bash → 走 `activate.sh` →
 因为本 boot 已打过靶自动重启 → 第 1 次尝试就全绿（`kernelsu=1` / `zygote64: so=3 libz=3` / `system_server: so=3 libz=3`）。

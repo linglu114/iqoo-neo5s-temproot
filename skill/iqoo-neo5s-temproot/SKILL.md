@@ -17,10 +17,12 @@ description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki
 
 两条线用的是同一批脚本，**不要自己发明命令**。
 
-> **Windows 主机**：让用户在 cmd 里跑 `deploy\activate.cmd`（或 PowerShell 7 里 `deploy\activate.ps1`），
-> 不要在 Windows 上直接调 `bash deploy/run-all.sh`——那要求用户自己先装好并打开 Git Bash。
-> 这两个入口只做「找 Git Bash（跳过 WSL 存根）→ 转交 activate.sh」，与 bash 用法参数完全一致。
-> 如果你（Agent）在 Windows 上，优先用 `tools.win_bash` 跑 `bash deploy/run-all.sh`，它本身就是 MSYS。
+> **Windows 主机，两种角色分开看**
+> - **人是操作者**：在 cmd 里跑 `deploy\activate.cmd`（或 PowerShell 7 里 `deploy\activate.ps1`）。
+>   不要在 Windows 上让用户手敲 `bash`——那要求他自己装好并打开 Git Bash。
+>   这两个入口只做「找 Git Bash（跳过 WSL 存根）→ 转交 activate.sh」，参数与 bash 用法完全一致。
+> - **你是 Agent**：直接用 `tools.win_bash` 跑 `bash deploy/run-all.sh`（它本身就是 MSYS bash）。
+>   在 release 包根目录跑即可，`lib.sh` 会自动在 `./assets` 与 `./ne5s-app/assets` 之间挑存在的那个。
 
 ---
 
@@ -33,6 +35,10 @@ description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki
 5. **真卡死立即停手**（§7）：脚本会等 180s，等不到就明确报「请长按电源 10 秒」，此时不要继续发 adb 命令。
 6. **完成后必须贴证据**：`/proc/modules` 有 kernelsu、`ss_so>=3`、`ss_libz>=3` 三行实际输出，而不是「应该成功了」。
 7. **一次开机一枪**：同一 boot 内绝不第二次打靶（会内核 hang，只能长按电源）。
+8. **本机工具环境是缺件 MSYS**：没有 `tee` / `chmod` / `sha256sum` / `paste` / `cygpath`。
+   重定向一律 `> log 2>&1`（不要 `| tee`，会让整条命令在启动前就失败）。
+9. **取证命令必须带 `MSYS2_ARG_CONV_EXCL='*'`**：否则 adb 的 `/data/local/tmp/...` 会被改写成 Windows 路径。
+   §5 已给三条可直接复制的命令。
 
 ---
 
@@ -59,7 +65,8 @@ bash deploy/00-probe.sh
 | `flash_locked` | `1` | 说明设备已解锁，本流程不适用 |
 | `boot_shot` | `no` | `yes` ⇒ 本 boot 已打过靶，先 `adb reboot`（`run-all.sh` 会自动处理） |
 | `perf_event_paranoid` | `-1` | 采样会不足，先确认内核参数 |
-| `dev_*` 13 项 | 数字，不是 `MISSING` | 跑 `bash deploy/01-setup.sh` 投放资产 |
+| `kptr_restrict` | 可为空 | 空值属正常，`post.sh` 打靶后会置 0，不用管 |
+| `dev_*` 13 项 | 数字，不是 `MISSING` | 跑 `bash deploy/00-fetch-assets.sh`（Release 包不需要，资产已内置）或 `bash deploy/01-setup.sh` 投放 |
 
 `deploy/run-all.sh` 会把这张表自动检查一遍（内核不符直接 `die`）。
 
@@ -67,14 +74,19 @@ bash deploy/00-probe.sh
 
 ## 3. 资产（不在 git 里）
 
-`ne5s-app/assets/` 需要 13 个文件：`perfips`、`pr`、`absmod`、`kernelsu_prod.ko`、`fixuts_dev.ko`、
+需要 13 个文件：`perfips`、`pr`、`absmod`、`kernelsu_prod.ko`、`fixuts_dev.ko`、
 `post.sh`、`injector.sh`、`chk3.sh`、`ctrl.txt`、`ksud`、`meta-overlayfs.zip`、`zygisknext.zip`、`v21.zip`。
 
-获取方式：
+**两种布局，`deploy/lib.sh` 自动识别**：
 
-- 从仓库 Release 下载 assets 包，解压到 `ne5s-app/assets/`
-- 或自行编译（`ghostlock/build_all.sh`、`ksu-build/`，见 `docs/03` 与 `docs/04`）
-- 或用 `ASSET_DIR=/path/to/assets bash deploy/run-all.sh` 指向别处
+| 你手上是什么 | 资产在哪 | 要不要设 `ASSET_DIR` |
+|---|---|---|
+| Release 包（推荐，自包含） | `<包根>/assets/` | 不用，自动找到 |
+| git 仓库 | `<仓库>/ne5s-app/assets/` | 不用，自动找到 |
+| 资产放在别处 | 任意目录 | 要：`ASSET_DIR=/path/to/assets bash deploy/run-all.sh` |
+
+资产从哪来：Release 包的 `assets/` 直接用；从仓库构建则跑 `deploy/00-fetch-assets.sh`（按 `deploy/assets.manifest` 校验 sha256），
+或自行编译（`ghostlock/build_all.sh`、`ksu-build/`，见 `docs/03` 与 `docs/04`）。
 
 缺文件时 `01-setup.sh` 会列清单并说明来源。
 
@@ -83,6 +95,8 @@ bash deploy/00-probe.sh
 ## 4. 部署
 
 ### 4.1 一键（推荐）
+
+**站在 Release 包根目录（或仓库根目录）执行**，资产路径自动识别，不需要设 `ASSET_DIR`。
 
 ```bash
 bash deploy/run-all.sh                 # 默认最多重试 3 次
@@ -94,6 +108,8 @@ bash deploy/run-all.sh --no-probe       # 跳过 00-probe
 
 执行顺序：探测 → 预检 → **boot 闸门**（本 boot 已打靶则自动重启）→ 投放资产 → 段 A → 等 adb 恢复 → 段 B。
 失败自动 `reboot` 重试。每轮日志在 `deploy/.work/run_<时间戳>/`（4 个独立文件）。
+
+正常耗时：**1–3 分钟**（含必要时的自动重启）。第一次跑最慢，模块装完后续更快。
 
 ### 4.2 分步（失败好定位）
 
@@ -132,6 +148,24 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 
 界面复核（可选）：KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073) · API 101」。
 
+### 5.1 直接可复制的取证命令（Windows/MSYS 必须这样写）
+
+```bash
+export MSYS2_ARG_CONV_EXCL='*'
+
+# 1) 内核模块是否加载
+adb shell 'grep -i kernelsu /proc/modules'
+
+# 2) 段 A 是否走完（三行都要有）
+adb shell 'grep -E "init_module OK|READY_FOR_B|POST-A DONE" /data/local/tmp/post_prod2.out'
+
+# 3) 段 B 四判据（四个数字都必须 >= 3）
+adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.txt'
+```
+
+不要写成 `adb shell cat /data/local/tmp/x` —— MSYS 会把 `/data/...` 改写成 Windows 路径；
+要么像上面那样整段单引号包住，要么先 `export MSYS2_ARG_CONV_EXCL='*'`。
+
 ---
 
 ## 6. 失败矩阵（按出现频率）
@@ -140,7 +174,8 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 |---|---|---|
 | `[SEN] 认不出自己的 task_struct ⇒ 一发不盲打`，`post_prod2.out` 不存在 | SLA 安全闸不开火（约 1/3 概率，属漏洞性质）；`CapEff` 全 0 | `adb reboot` 后重跑；`run-all.sh` 会自动重试 |
 | `NOSLIDE` | 样本不足或两候选打平 | 重启重来，不要猜 slide |
-| `init_module FAILED (errno=22)` | undefined 符号没解析全，`kptr_restrict` 不是 0 | 看 post 日志 `kptr_restrict=` 那行；`post.sh` 已自动置 0 |
+| `--- [1] fixuts ---` 里 `fixuts_rc=1` / `init_module FAILED: Invalid argument (errno=22)` | **已知非致命**：`fixuts_dev.ko` 由 GhostLock 覆盖层代替，`uname -s` 已是 `Linux` | **不要处理、不要重启**。判据只看 `--- [2] KernelSU ---` 段的 `init_module OK` |
+| `--- [2] KernelSU ---` 里 `init_module FAILED (errno=22)` | undefined 符号没解析全，`kptr_restrict` 不是 0（`resolved from kallsyms: x/174` 会说明） | 看 post 日志 `kptr_restrict=` 那行；`post.sh` 已自动置 0，若仍失败查 `fixuts` 是否占用了模块加载 |
 | `zn_procs=0` 且 `/data/adb/zygisksu/.abort_msg` = `Module files corrupted` | 模块目录残留 KernelSU 的 `update` 待生效标记 | `rm -f /data/adb/modules/*/update`；`post.sh` 已自动清 |
 | `nsdaemon_n=0` | zygiskd 落在 `u:r:shell:s0`，无权限 accept zygote | daemon 必须 `runcon u:r:system_server:s0` 起（`post.sh` 已内置） |
 | `zy_so=3` 但 `ss_so=0` | lspd 没抢到 `serial`，system_server 没发生二次重启 | 跑 `bash deploy/04-recover.sh`；仍失败则整机重启重跑段 A |
