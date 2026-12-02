@@ -36,6 +36,35 @@ run_root() {
   fi
 }
 
+# ---- [0] zygiskd 进 ksu 域（Enforcing 下 system_server 域会被拒 accept）----
+# 段 A 的 post.sh 跑在 kernel 域，那里 `su -c true` 失败（实测 zygiskd_via=runcon_system_server），
+# 所以 ksu 域只能在这里（shell 域，su 可用）补回来。ksu 域被 rules54 标成 permissive，Enforcing 下仍放行。
+SU_OK=0
+su -c true >/dev/null 2>&1 && SU_OK=1
+echo "su_ok=$SU_OK"
+if [ "$SU_OK" = "1" ]; then
+  ZN=$(pidof zn-daemon)
+  ZNCTX=
+  [ -n "$ZN" ] && ZNCTX=$(su -c "cat /proc/$ZN/attr/current 2>/dev/null" | tr -d '\r')
+  echo "zn_before=[$ZN] domain=$ZNCTX"
+  case "$ZNCTX" in
+    *:ksu:*) echo "zn_already_ksu=1" ;;
+    *)
+      echo "restarting zn-daemon into ksu domain"
+      su -c 'for p in $(pidof zn-daemon); do kill -9 $p; done; rm -f /data/adb/zygisksu/modules_info; cd /data/adb/modules/zygisksu && setsid sh ./post-fs-data.sh >/data/local/tmp/zn_a.log 2>&1 < /dev/null'
+      sleep 4
+      ZN=$(pidof zn-daemon)
+      if [ -n "$ZN" ]; then
+        ZNCTX2=$(su -c "cat /proc/$ZN/attr/current 2>/dev/null" | tr -d '\r')
+        echo "zn_after=[$ZN] domain=$ZNCTX2"
+      else
+        echo "ABORT: zn-daemon 重启后没起来（看 /data/local/tmp/zn_a.log）"
+        exit 3
+      fi
+      ;;
+  esac
+fi
+
 echo "--- [1] kill zygote64 ---"
 echo "before zygote64=[$(pidof zygote64)]"
 run_root 'for p in $(pidof zygote64); do kill -9 $p; done'
@@ -77,7 +106,8 @@ fi
 #   于是 lspd/zygiskd 都留在 system_server 域，翻回 Enforcing 后立刻被拒。判据改为「su 能不能用」。
 #   注入后 Vector 代码在 system_server 域里执行，靠 rules54.c 里补的 execmem 规则。
 if su -c true >/dev/null 2>&1; then
-  su -c "setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3'" >/data/local/tmp/lspd_start.log 2>&1 &
+  # 重定向必须写在 su 的字符串里：写在外面会由 shell(2000) 打开 root 文件 -> Permission denied（实测 04:17）
+  su -c "setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >>/data/local/tmp/lspd_start.log 2>&1" &
   echo "lspd_via=su_ksu"
 else
   run_root "runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"

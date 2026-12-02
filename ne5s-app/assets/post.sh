@@ -107,6 +107,9 @@ rm -f /data/adb/zygisksu/znctx /data/adb/zygisksu/modules_info
 #   avc denied { accept } ... permissive=0，zygote 连不上 → 新应用拿不到 Zygisk）。
 #   判据不是 getenforce（打靶窗口里它一直是 Permissive，会让这条分支永远不生效），
 #   而是 su 能不能用 —— su -c 会把子进程 cred 换成 u:r:ksu:s0。
+#   注意：本脚本跑在 u:r:kernel:s0，这里的 `su -c true` 实测**必失败**（04:17 两次都是
+#   zygiskd_via=runcon_system_server），所以这里先起 system_server 域让段 A 能过；
+#   真正的 ksu 域切换由 injector.sh 的 [0] 步（shell 域，su 可用）完成。
 if su -c true >/dev/null 2>&1; then
   su -c "setsid /system/bin/sh -c 'cd /data/adb/modules/zygisksu && exec sh ./post-fs-data.sh'" > /data/local/tmp/zn_a.log 2>&1 < /dev/null &
   echo "zygiskd_via=su_ksu"
