@@ -119,12 +119,21 @@ KernelSU-Next 与 Vector 两个管理器 APK -> 推送 -> 打靶拿临时 root -
     - 内核不是 5.4.281-qgki-g00caa393cdd5 = 脚本直接拒绝，别在别的机型上试
     - 日志在 deploy/.work/run_<时间>/ 下（用 Python 入口时；bash 入口是 deploy/.work/runall*.log）
 
-驱动（只有当 adb devices 里看不到手机时才需要）：
-    先看设备管理器：手机 ADB 接口是不是「未知设备 / Android」。
-    Win10/11 自带 winusb.inf 就能驱动 ADB（Class ff/SubClass 42/Prot 01），多数机器不用装。
-    需要时：右键 runtime\drivers\install-driver.cmd →「以管理员身份运行」。
-    那个驱动是从 vivo 官方 USB 驱动安装包（vivo 降级工具里的 vivo_usb_driver.exe）用
-    innoextract 提取的，带 vivo 签名。
+驱动（Win10/11 + 本机：不用装；只有 adb devices 看不到手机时才看这段）
+    实测：手机 ADB 接口（USB\VID_2D95&PID_6013&MI_02）在 Win10/11 上绑的是系统自带的
+    winusb.inf（它含 USB\Class_ff&SubClass_42&Prot_01 绑定），没有任何第三方驱动参与。
+    官方包里的 android_winusb.inf 只覆盖 PID 6001/6003/6005/6007/6009/600B/600D/6FFB，
+    不含本机的 6013 —— 所以它对本机 ADB 也没用。
+
+    包里带了两份，按需选：
+      runtime\drivers\vivo_usb_driver_2022.exe
+          vivo 官方整包（18.9 MB，2022-07-11，Inno Setup）。双击即装，覆盖 vivo ADB、
+          fastboot、Qualcomm 9008（qcser.inf 含 PID_9008）、MTK、三星。老系统 / 驱动被改坏
+          / 要进 9008 时用它。注意：安装包外壳未签名，里面的 .inf/.cat 是 vivo 签名的。
+      runtime\drivers\install-driver.cmd
+          精简 ADB 子集（约 5 MB，从官方包里 innoextract 提取），只注册 android_winusb.inf，
+          适合「确定是 vivo 老机型 ADB 认不到」时管理员跑一下。
+    先看设备管理器：手机 ADB 接口是不是「未知设备 / Android」。换线换口往往比装驱动有效。
 
 硬约束（已写进脚本）：
     - 全程不刷写任何分区（只用漏洞 + init_module 加载 + /data 下的文件）

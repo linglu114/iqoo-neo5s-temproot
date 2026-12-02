@@ -119,6 +119,28 @@ def find_driver_src(explicit):
     return None
 
 
+def find_driver_exe(explicit):
+    cands = []
+    if explicit:
+        cands.append(Path(explicit))
+    cands += [REPO / "vivo-downgrade" / "extracted" / "vivo_usb_driver.exe"]
+    for c in cands:
+        if c.is_file() and c.stat().st_size > 10 * 1024 * 1024:
+            return c
+    return None
+
+
+def setup_driver_exe(explicit):
+    """vivo 官方 USB 驱动安装包整包（18.9 MB，含 ADB / fastboot / 9008 / MTK / 三星）。"""
+    src = find_driver_exe(explicit)
+    if not src:
+        say("跳过官方驱动安装包：没找到 vivo_usb_driver.exe（--driver-exe 指定）")
+        return
+    dst = RT / "drivers" / "vivo_usb_driver_2022.exe"
+    shutil.copy2(src, dst)
+    say("官方驱动安装包已就位：%s（%.1f MB）" % (dst, dst.stat().st_size / 1048576))
+
+
 def setup_drivers(explicit):
     src = find_driver_src(explicit)
     if not src:
@@ -144,10 +166,17 @@ def write_readme():
         "deploy/runtime —— 自带运行时（二进制，不进 git）\n\n"
         "  python/          Python %s embeddable amd64（python.org 官方包）\n"
         "  platform-tools/  adb.exe + AdbWinApi.dll + AdbWinUsbApi.dll\n"
-        "  drivers/adb/     从 vivo 官方 USB 驱动安装包提取的 ADB 驱动子集（vivo 签名）\n\n"
-        "重建：python deploy/dev/fetch-runtime.py [--adb-dir DIR] [--driver-src DIR]\n"
-        "说明：Win10/11 自带 winusb.inf 已含 USB\\Class_ff&SubClass_42&Prot_01 的 ADB 绑定，\n"
-        "      驱动只在老系统 / 认不到手机时才需要（drivers\\install-driver.cmd）。\n" % PY_VER,
+        "  drivers/adb/     从 vivo 官方 USB 驱动包提取的精简 ADB 驱动（vivo 签名，约 5 MB）\n"
+        "  drivers/vivo_usb_driver_2022.exe  vivo 官方 USB 驱动安装包整包（18.9 MB，2022-07-11）\n\n"
+        "重建：python deploy/dev/fetch-runtime.py [--adb-dir DIR] [--driver-src DIR] [--driver-exe FILE]\n"
+        "\n驱动到底要不要装（实测结论，别猜）：\n"
+        "  * Win10/11 + 本机 iQOO Neo5S：不用装。系统 inbox 的 winusb.inf 已含\n"
+        "    USB\\Class_ff&SubClass_42&Prot_01 绑定，手机 ADB 接口实测就是绑在它上面。\n"
+        "  * 官方包里的 android_winusb.inf 只覆盖 VID_2D95 的 PID 6001/6003/6005/6007/6009/\n"
+        "    600B/600D/6FFB，**不含本机的 6013** —— 所以它对本机 ADB 也没用。\n"
+        "  * 它真正有用的是：老系统（Win7/8）、驱动被改坏、以及 Qualcomm 9008（qcser.inf 含\n"
+        "    PID_9008）与 fastboot / MTK。要装整包就双击 drivers\\vivo_usb_driver_2022.exe。\n"
+        "  * 精简的 drivers\\adb 只适合「确定是 vivo 老机型 ADB 认不到」时手动 pnputil。\n" % PY_VER,
         encoding="utf-8")
 
 
@@ -155,12 +184,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--adb-dir", default=None)
     ap.add_argument("--driver-src", default=None)
+    ap.add_argument("--driver-exe", default=None)
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     RT.mkdir(parents=True, exist_ok=True)
     setup_python(a.force)
     setup_adb(a.adb_dir)
     setup_drivers(a.driver_src)
+    setup_driver_exe(a.driver_exe)
     write_readme()
     say("RUNTIME_OK  %s" % RT)
 

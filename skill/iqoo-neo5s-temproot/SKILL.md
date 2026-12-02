@@ -159,7 +159,15 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 | `runtime/platform-tools/` | `adb.exe` + `AdbWinApi.dll` + `AdbWinUsbApi.dll`（37.0.3） | ~8.9 MB |
 | `runtime/drivers/` | vivo 官方 `android_winusb.inf` + 签名 cat + coinstaller，附 `install-driver.cmd`（需管理员） | ~5 MB |
 
-**Win10/11 不需要装驱动**：ADB Interface 走系统 inbox 的 `winusb.inf`（判据见 §6）。驱动只给老系统/异常环境兜底。
+**Win10/11 不需要装驱动**：手机 ADB Interface（`USB\VID_2D95&PID_6013&MI_02`）实测绑在系统 inbox 的 `winusb.inf`
+上（它含 `USB\Class_ff&SubClass_42&Prot_01` 绑定），本机 `pnputil /enum-drivers` 里 vivo 驱动数为 0。
+官方包里的 `android_winusb.inf` 只覆盖 PID 6001/6003/6005/6007/6009/600B/600D/6FFB，**不含 6013**，对本机 ADB 也无用。
+
+包里有两份驱动，按需：
+| 文件 | 用途 |
+|---|---|
+| `runtime\drivers\vivo_usb_driver_2022.exe` | vivo 官方整包（18.9 MB）。ADB / fastboot / **Qualcomm 9008**（`qcser.inf` 含 `PID_9008`）/ MTK / 三星。老系统、驱动被改坏、要进 9008 时双击装。外壳未签名，内含 .inf/.cat 为 vivo 签名。 |
+| `runtime\drivers\install-driver.cmd` | 精简 ADB 子集（约 5 MB）。只注册 `android_winusb.inf`，给「vivo 老机型 ADB 认不到」用，管理员运行。 |
 
 ---
 

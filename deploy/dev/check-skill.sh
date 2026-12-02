@@ -124,6 +124,9 @@ done
 if grep -q "package-AGENTS.md" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包会把 AGENTS.md 放在包根"; else bad "make-release 没打 AGENTS.md"; fi
 if grep -q "复制文件路径" "$ROOT/deploy/dev/make-release.sh"; then note "ok  README 教用户「复制文件路径」"; else bad "包内 README 没写粘贴路径的用法"; fi
 
+grep -q 'setup_driver_exe' "$ROOT/deploy/dev/fetch-runtime.py" || { echo "[SKILL_CHECK] fetch-runtime 缺官方驱动整包支持"; exit 1; }
+grep -q 'vivo_usb_driver_2022' "$ROOT/deploy/dev/fetch-runtime.py" || { echo "[SKILL_CHECK] fetch-runtime 未落 vivo_usb_driver_2022.exe"; exit 1; }
+grep -q '6013' "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" || { echo "[SKILL_CHECK] SKILL 未写清本机 PID 6013 不在官方 INF 里"; exit 1; }
 grep -q 'def dev_pull' "$ROOT/deploy/ne5s.py" || { echo "[SKILL_CHECK] ne5s.py 缺 dev_pull（中文路径 adb pull 坑）"; exit 1; }
 grep -q 'dev_pull(' "$ROOT/deploy/ne5s.py" || { echo "[SKILL_CHECK] dev_pull 未被使用"; exit 1; }
 echo "== 9. Python 线自洽（包内自带 runtime，目标机零安装） =="
