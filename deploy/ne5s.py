@@ -213,6 +213,11 @@ def dev_version(pkg):
     return out.split("versionName=")[-1].strip() if "versionName=" in out else ""
 
 
+def dev_has_pkg(pkg):
+    """以 pm list packages 为准判断包是否还在（uninstall 的返回码在 vivo 上不可靠）。"""
+    return ("package:%s" % pkg) in sh("pm list packages %s" % pkg)
+
+
 def get_state_ok():
     p = adb("get-state", timeout=20)
     return p.returncode == 0 and "device" in (p.stdout or "")
@@ -753,6 +758,13 @@ def cmd_reset(args):
         for pkg in (PKG_TOOLBOX, PKG_SZ, PKG_KSU, PKG_VEC):
             p = adb("uninstall", pkg, timeout=120)
             say("uninstall %s -> %s" % (pkg, (p.stdout or p.stderr).strip()))
+        # vivo 上偶发 uninstall 返回 Failure 但包已消失（DELETE_FAILED_INTERNAL_ERROR），
+        # 以 pm list packages 的实际结果为准，别被那行 Failure 骗。
+        leftovers = [p for p in (PKG_TOOLBOX, PKG_SZ, PKG_KSU, PKG_VEC) if dev_has_pkg(p)]
+        if leftovers:
+            warn("这些包还在：%s" % " ".join(leftovers))
+        else:
+            say("四个 App 均已不在（以 pm list packages 为准）")
     reboot_and_wait()
     say("当前：boot_id=%s kernelsu=%d selinux=%s"
         % (dev_boot_id(), dev_count("^kernelsu ", "/proc/modules"), sh("getenforce")))
