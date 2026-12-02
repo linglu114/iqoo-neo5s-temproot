@@ -15,7 +15,7 @@
 | 电脑 | bash（Linux / macOS / WSL / Git-Bash 均可）、`adb`、`python3` |
 | 手机 | 开启 USB 调试、连上电脑、`adb devices` 能看到 |
 | 资产 | `ne5s-app/assets/` 下 13 个文件（见 §3；含首次部署用的 `ksud` 与三个模块 zip） |
-| 状态 | **本 boot 还没打过靶**（一次开机一枪） |
+| 状态 | 任意。**本 boot 已打过靶时脚本会自动重启**（一次开机一枪，不会硬来） |
 
 ```bash
 export ADB=/path/to/adb        # 不在 PATH 时指定
@@ -28,10 +28,28 @@ bash deploy/00-probe.sh        # 先看一眼设备状态（只读）
 ## 1. 一键
 
 ```bash
-bash deploy/run-all.sh
+bash deploy/run-all.sh                  # 默认最多重试 3 次
+bash deploy/run-all.sh --retry=1         # 只试 1 次（快速验环境）
+bash deploy/run-all.sh --reboot          # 强制先重启一次
+bash deploy/run-all.sh --fresh           # 先清掉 /data/adb 的模块（真·全新，需当前有 root）
+bash deploy/run-all.sh --no-probe        # 跳过 00-probe
 ```
 
-它会依次做：探测 → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+它会依次做：探测 → **预检**（内核版本 / `perf_event_paranoid=-1` / 13 个资产）→ **boot 闸门** → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+
+失败会自动 `reboot` 重试（打靶有约 1/3 概率被 SLA 安全闸拦下，属漏洞利用本身的性质）。每次尝试的完整日志落在 `deploy/.work/run_<时间戳>/`。
+
+### 固化的边界（哪些能自动、哪些必须人工）
+
+| 情况 | 是否自动 | 说明 |
+|---|---|---|
+| 本 boot 已打过靶 | ✅ 自动重启后重来 | 同 boot 二次打靶会卡死，脚本拒绝硬打 |
+| 打靶被 SLA 安全闸拦下（`认不出自己的 task_struct`） | ✅ 自动重启重试 | 约 1/3 概率，每次重试约 2 分半 |
+| 资产没推全 / 模块没装 | ✅ 自动重试 | `01` / `post.sh [2.5]` 都是幂等 |
+| Vector 注入失败（`ss_so=0`） | ✅ 自动重启重试 | 段 B 判定不过就重来 |
+| **真卡死**（`pr.log` 停在「即将 punch」，USB 整条掉线） | ❌ 必须人工 | 脚本等 180s 等不到设备会停下并提示长按电源 10 秒 |
+| 内核不匹配 | ❌ 直接拒绝 | `ctrl.txt` 的符号地址只对 `5.4.281-qgki-g00caa393cdd5` 成立 |
+| 非备用机 / 不允许重启 | ❌ 需人工 | 本流程会主动 reboot，别在主力机上跑 |
 
 ## 2. 分步（推荐，失败好定位）
 
