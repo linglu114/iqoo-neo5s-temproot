@@ -37,17 +37,28 @@ echo [%DATE% %TIME%] python: %PY%
 "%PY%" "%ROOT%activate.py" %*
 set "RC=%ERRORLEVEL%"
 echo.
-if not "%RC%"=="0" (
-  echo [FAIL] exit code %RC%
-  echo        logs are in deploy\.work\run_*
-  pause
-)
+if not "%RC%"=="0" echo [FAIL] exit code %RC%
+call :wait_exit
 exit /b %RC%
 
+
+
+:wait_exit
+rem 停住再关窗口，否则日志一闪而过。自动化请先 set NEO5S_NO_PAUSE=1
+if /I "%NEO5S_NO_PAUSE%"=="1" (
+  echo [pause] 已跳过等待（环境变量 NEO5S_NO_PAUSE=1）
+  goto :eof
+)
+echo.
+echo ============================================================
+echo  请按任意键退出（关窗后日志仍在 deploy 下的 .work 目录里）
+echo ============================================================
+pause
+goto :eof
 :nopkg
 echo [ERROR] activate.py not found next to activate.cmd (or one level up).
 echo         Run activate.cmd from the extracted package root.
-pause
+call :wait_exit
 exit /b 1
 
 :nopython
@@ -60,5 +71,5 @@ echo   re-extract the whole zip (7-Zip: right click -^> Extract to ...).
 echo   Or install Python 3: winget install --id Python.Python.3.12 -e
 echo   Or point at an existing one: set NEO5S_PYTHON=D:\Python312\python.exe
 echo.
-pause
+call :wait_exit
 exit /b 1

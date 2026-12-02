@@ -93,10 +93,16 @@ echo.
 goto :eof
 
 :done
-rem 结束时停一下，窗口不会一闪而过，日志看得见（自动化请先 set NEO5S_NO_PAUSE=1）
-if /I "%NEO5S_NO_PAUSE%"=="1" goto :end
+rem keep the window open (set NEO5S_NO_PAUSE=1 to skip)
+if /I "%NEO5S_NO_PAUSE%"=="1" (
+  echo [pause] 已跳过等待（环境变量 NEO5S_NO_PAUSE=1）
+  goto :end
+)
 echo.
-echo 请按任意键退出（日志已保存到 deploy 下的 .work 目录，脚本已经跑完了）
-pause >nul
+echo ============================================================
+echo  请按任意键退出（关窗后日志仍在 deploy 下的 .work 目录里）
+echo ============================================================
+pause
 :end
 endlocal
+exit /b 0

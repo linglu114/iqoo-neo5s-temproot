@@ -109,7 +109,7 @@ python activate.py all --no-managers    # 不装两个管理器 APK
 两处体验细节：
 
 - **手机没授权 adb 时会明确提示**：`adb devices` 状态是 `unauthorized` 时，脚本会打印「📱 请在手机上授予 adb 权限」并给出勾「一律允许」→「允许」的步骤，然后继续等；授权完成自动往下跑。
-- **跑完窗口不会一闪而过**：`activate.cmd` 结束时打印「请按任意键退出」并 `pause`。自动化调用（CI、脚本串联）请先 `set NEO5S_NO_PAUSE=1`，否则会卡在等待按键。
+- **跑完窗口不会一闪而过**：`activate.cmd` 与 `activate.ps1` 结束时都会打印「请按任意键退出」并停住（cmd 用 `pause`，ps1 用 `ReadKey`/`Read-Host`）。自动化调用（CI、脚本串联）请先 `set NEO5S_NO_PAUSE=1`，否则会卡在等待按键；`python activate.py` 不受影响。
 
 ### 固化的边界（哪些能自动、哪些必须人工）
 

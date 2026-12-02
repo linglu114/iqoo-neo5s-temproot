@@ -5,6 +5,25 @@ $ErrorActionPreference = "Continue"
 try { chcp.com 65001 > $null } catch { }
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
+$NoPause = ($env:NEO5S_NO_PAUSE -eq "1")
+function Wait-Exit {
+    # 停住窗口，日志才看得见；自动化请先 $env:NEO5S_NO_PAUSE="1"
+    if ($NoPause) {
+        Write-Host "[pause] 已跳过等待（环境变量 NEO5S_NO_PAUSE=1）"
+        return
+    }
+    Write-Host ""
+    Write-Host "============================================================"
+    Write-Host " 请按任意键退出（关窗后日志仍在 deploy 下的 .work 目录里）"
+    Write-Host "============================================================"
+    try {
+        $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
+    } catch {
+        Read-Host "按回车退出" | Out-Null
+    }
+}
+
+
 $HERE = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ROOT = $HERE
 if (-not (Test-Path (Join-Path $ROOT "activate.py"))) {
@@ -14,7 +33,7 @@ if (-not (Test-Path (Join-Path $ROOT "activate.py"))) {
 if (-not (Test-Path (Join-Path $ROOT "activate.py"))) {
     Write-Host "[ERROR] activate.py not found next to activate.ps1 (or one level up)." -ForegroundColor Red
     Write-Host "        Run this script from the extracted package root."
-    Read-Host "Press Enter to close" | Out-Null
+    Wait-Exit
     exit 1
 }
 
@@ -39,7 +58,7 @@ if (-not $PY) {
     Write-Host "  If that folder is missing, the archive was extracted incompletely -"
     Write-Host "  re-extract the whole zip with 7-Zip (Extract to ...)."
     Write-Host ""
-    Read-Host "Press Enter to close" | Out-Null
+    Wait-Exit
     exit 1
 }
 
@@ -58,6 +77,6 @@ Write-Host ""
 if ($rc -ne 0) {
     Write-Host ("[FAIL] exit code {0}" -f $rc) -ForegroundColor Red
     Write-Host "       logs are in deploy\.work\run_*"
-    Read-Host "Press Enter to close" | Out-Null
 }
+Wait-Exit
 exit $rc
