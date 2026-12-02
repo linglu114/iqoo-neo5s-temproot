@@ -1,8 +1,8 @@
 #!/bin/bash
 # v62: 标准流程 + fixuts（修 GhostLock 打靶写坏的 uts.sysname）
 export MSYS_NO_PATHCONV=1
-ADB="D:/Data/SDK/Android/platform-tools/adb.exe"
-W="D:/Data/Work/Project/IQOO-Neo5S/ghostlock"
+ADB="${ADB:-adb}"
+W="$(cd "$(dirname "$0")" && pwd)"
 cd "$W" || exit 1
 echo "=== v62 fixuts test start $(date) ==="
 "$ADB" reboot

@@ -1,8 +1,8 @@
 #!/bin/bash
 # 生产版全流程 v2：reboot → 打靶 → fixuts → kernelsu → zygiskd(重扫) → Vector daemon → 软重启
 export MSYS_NO_PATHCONV=1
-ADB="D:/Data/SDK/Android/platform-tools/adb.exe"
-W="D:/Data/Work/Project/IQOO-Neo5S/ghostlock"
+ADB="${ADB:-adb}"
+W="$(cd "$(dirname "$0")" && pwd)"
 cd "$W" || exit 1
 LOG=run_prod2_$(date +%H%M).log
 exec > "$LOG" 2>&1

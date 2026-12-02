@@ -1,11 +1,11 @@
 #!/bin/bash
 set -e
 export MSYS_NO_PATHCONV=1
-cd /d/Data/Work/Project/IQOO-Neo5S/ne5s-app || exit 1
-BTW="D:/DevEnv/SDKs/Android/build-tools/36.0.0"
-AJW="D:/DevEnv/SDKs/Android/platforms/android-36/android.jar"
-SHIZUKU="D:/Data/Work/Project/IQOO-Neo5S/shizuku/libs"
-JH="/d/DevEnv/Toolchains/Java/jdk-21"
+cd "$(cd "$(dirname "$0")/.." && pwd)/ne5s-app" || exit 1
+BTW="${BTW:-${ANDROID_HOME}/build-tools/36.0.0}"
+AJW="${AJW:-${ANDROID_HOME}/platforms/android-36/android.jar}"
+SHIZUKU="$(cd "$(dirname "$0")/.." && pwd)/shizuku/libs"
+JH="${JAVA_HOME:-/d/DevEnv/Toolchains/Java/jdk-21}"
 export PATH="$JH/bin:$PATH"
 rm -rf build && mkdir -p build/classes build/dex
 
@@ -29,7 +29,7 @@ ls -l build/base.apk
 echo "=== [4/6] add classes.dex ==="
 python - <<'PY'
 import zipfile, shutil, os
-b = r"D:/Data/Work/Project/IQOO-Neo5S/ne5s-app/build"
+b = os.path.abspath('build')
 shutil.copy(b + "/base.apk", b + "/withdex.apk")
 with zipfile.ZipFile(b + "/withdex.apk", 'a', zipfile.ZIP_DEFLATED) as z:
     z.write(b + "/dex/classes.dex", 'classes.dex')

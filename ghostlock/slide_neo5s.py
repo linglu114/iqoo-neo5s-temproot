@@ -15,7 +15,7 @@
 """
 import bisect, io, re, sys
 
-KS = r'D:/Data/Work/Project/IQOO-Neo5S/ghostlock/syms_all.txt'
+KS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'syms_all.txt')
 TEXT = 0xffffffc010080000
 ETEXT = 0xffffffc0115a0000
 STEP = 0x200000                       # KASLR 以 2MB 为步长

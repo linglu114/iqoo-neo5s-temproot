@@ -1,7 +1,7 @@
 #!/bin/bash
 export MSYS_NO_PATHCONV=1
-ADB="D:/Data/SDK/Android/platform-tools/adb.exe"
-W="D:/Data/Work/Project/IQOO-Neo5S/ghostlock"
+ADB="${ADB:-adb}"
+W="$(cd "$(dirname "$0")" && pwd)"
 cd "$W" || exit 1
 echo "=== reboot $(date) ==="
 "$ADB" reboot

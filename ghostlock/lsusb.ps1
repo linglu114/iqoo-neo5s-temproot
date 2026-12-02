@@ -1,1 +1,0 @@
-Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPClass -eq "USB" -or $_.PNPClass -eq "Ports" -or $_.PNPClass -eq "AndroidUsbDeviceClass" } | Select-Object Name, DeviceID, PNPClass, Status | Format-Table -AutoSize -Wrap

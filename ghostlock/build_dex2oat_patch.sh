@@ -2,10 +2,10 @@
 # 从原始 daemon.apk 复现「Dex 优化器包装」修复（置空 Dex2OatServer.d()V = onSelinuxEvent）
 # 用法: bash ghostlock/build_dex2oat_patch.sh [原始 daemon.apk]
 set -e
-PROJ="D:/Data/Work/Project/IQOO-Neo5S"
-JAVA="D:/DevEnv/Toolchains/Java/jdk-21/bin/java.exe"
+PROJ="$(cd "$(dirname "$0")/.." && pwd)"
+JAVA="${JAVA:-java}"
 APKTOOL="$PROJ/modules/apktool.jar"
-ZIPALIGN="D:/DevEnv/SDKs/Android/build-tools/36.0.0/zipalign.exe"
+ZIPALIGN="${ZIPALIGN:-zipalign}"
 SRC="${1:-$PROJ/modules/v21/daemon_v21.apk}"
 WORK="$PROJ/modules/v21/dda"
 PATCHED="$PROJ/modules/v21/dda_patched.apk"
