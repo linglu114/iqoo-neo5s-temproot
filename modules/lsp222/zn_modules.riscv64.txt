@@ -1,2 +1,0 @@
-name=artd companion zygisk/riscv64.so
-name=installd companion zygisk/riscv64.so

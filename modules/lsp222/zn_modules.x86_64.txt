@@ -1,2 +1,0 @@
-name=artd companion zygisk/x86_64.so
-name=installd companion zygisk/x86_64.so
