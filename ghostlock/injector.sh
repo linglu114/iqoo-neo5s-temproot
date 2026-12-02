@@ -72,7 +72,13 @@ if [ -n "$OLDPID" ]; then
   run_root 'for p in $(pidof lspd); do kill -9 $p; done'
   sleep 2
 fi
-run_root "runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
+# Enforcing 版：lspd 跑在 su 拿到的 ksu 域（permissive），注入动作与文件访问全放行；
+# 注入后 Vector 代码在 system_server 域里执行，靠 rules54.c 里补的 execmem 规则。
+if [ "$(getenforce 2>/dev/null)" = "Enforcing" ]; then
+  run_root "setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
+else
+  run_root "runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
+fi
 sleep 3
 echo "lspd_after_start=$(pidof lspd)"
 
@@ -111,5 +117,18 @@ fi
 publish /data/local/tmp/.inj_self
 rm -f /data/local/tmp/.inj_self
 echo "selfcheck_rc=$RC tmp_out=$TMP_OUT bytes=$(wc -c < "$TMP_OUT" 2>/dev/null)"
+
+echo "--- [5] 恢复 Enforcing（关窗铁律：必须排在所有 root 动作之后）---"
+CUR_ENF=$(getenforce 2>/dev/null)
+echo "enforce_before_restore=$CUR_ENF"
+if [ "$CUR_ENF" = "Permissive" ]; then
+  run_root 'setenforce 1'
+  echo "setenforce_rc=$? enforce_after=$(getenforce 2>/dev/null)"
+fi
+echo "--- [6] Enforcing 下复检 ---"
+run_root 'sh /data/local/tmp/chk3.sh' > /data/local/tmp/.inj_enf 2>&1
+publish /data/local/tmp/.inj_enf
+rm -f /data/local/tmp/.inj_enf
+echo "enf_selfcheck_rc=$?"
 
 echo "=== injector done $(date) ==="
