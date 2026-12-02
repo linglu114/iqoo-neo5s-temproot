@@ -85,3 +85,6 @@ ne5s-app/*.png
 !tb8.png
 !ui_s1.png
 
+
+# Release 产物（23 MB 二进制，可重打）
+deploy/dist/
