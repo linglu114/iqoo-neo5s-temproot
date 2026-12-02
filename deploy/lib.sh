@@ -87,6 +87,30 @@ need_device() {
 # ---- 资产 ----
 asset_names() { printf '%s\n' "$ASSETS" | cut -d'|' -f1; }
 
+# 计算文件 sha256（多后端：sha256sum / shasum / python / node）
+# 本机 MSYS 没有 sha256sum/shasum/openssl，只有 node，所以必须多后端。
+sha256_file() {
+  local f="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$f" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$f" | cut -d' ' -f1
+  elif command -v python >/dev/null 2>&1 || command -v node >/dev/null 2>&1; then
+    # python/node 是 Windows 原生程序，不认 MSYS 的 /d/... 路径，必须先转成 d:/...
+    local wf="$f"
+    if command -v winpath >/dev/null 2>&1; then wf="$(winpath "$f")"; fi
+    if command -v python >/dev/null 2>&1; then
+      python -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$wf" 2>/dev/null && return 0
+    fi
+    if command -v node >/dev/null 2>&1; then
+      node -e 'const c=require("crypto"),f=require("fs");console.log(c.createHash("sha256").update(f.readFileSync(process.argv[1])).digest("hex"))' "$wf" 2>/dev/null && return 0
+    fi
+    echo ""
+  else
+    echo ""
+  fi
+}
+
 check_assets() {
   local missing=0 name
   for name in $(asset_names); do
