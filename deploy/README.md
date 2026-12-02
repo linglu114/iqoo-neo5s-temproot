@@ -196,6 +196,11 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 | 真·全新机器（清空 `/data/adb` 后，13 个资产全推 + 3 个模块真装） | ✅ | 73 s |
 | 模块已装（幂等路径，资产 13 个全 skip） | ✅ | 58 s |
 | reboot 后连跑 3 轮 | ✅ ✅ ✅ | 各 2m17s–2m20s |
+| **Windows `activate.cmd`（解压包内，从 cmd 拉起）** | ✅ | 2m20s |
+
+Windows 入口那次（13:48:44 → 13:51:04）：解压包里的 `activate.cmd` 自己找到 Git Bash → 走 `activate.sh` →
+因为本 boot 已打过靶自动重启 → 第 1 次尝试就全绿（`kernelsu=1` / `zygote64: so=3 libz=3` / `system_server: so=3 libz=3`）。
+`activate.ps1` 走同一条链路（已单独验证 `-h` 与参数透传）。
 
 修复 `update` 标记问题（见 `docs/07` §4.14）之后，**连续 10 次全流程成功（10/10）**：1 次真·全新机器、1 次幂等路径、8 次 reboot 连跑。8 个 reboot 轮次的 KASLR `SLIDE` 全部不同（证明每次都是新 boot 新打靶），没有一轮命中 SLA 安全闸或 pr 卡死。
 
