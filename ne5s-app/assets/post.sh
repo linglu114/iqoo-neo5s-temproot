@@ -102,12 +102,17 @@ pkill -9 zn-daemon 2>/dev/null
 pkill -9 zn-nsdaemon 2>/dev/null
 rm -f /data/adb/zygisksu/znctx /data/adb/zygisksu/modules_info
 # setsid 必须：否则 daemon 与调用者同进程组，zygote 重启/崩溃清理时会把它一起杀掉
-# Enforcing 版：zygiskd 必须跑在 ksu 域（permissive），否则 system_server 域在 Enforcing 下
-# 无法访问 /data/adb、ptrace zygote。su -c 让进程进入 u:r:ksu:s0。
-if [ "$(getenforce 2>/dev/null)" = "Enforcing" ]; then
+# ★ 必须进 ksu 域（2026-12-03 实测）：ksu 域被 rules54 标成 permissive，全局 Enforcing 下
+#   所有检查仍放行；而 system_server 域在 Enforcing 下会被拒 accept（zn-daemon 每秒刷
+#   avc denied { accept } ... permissive=0，zygote 连不上 → 新应用拿不到 Zygisk）。
+#   判据不是 getenforce（打靶窗口里它一直是 Permissive，会让这条分支永远不生效），
+#   而是 su 能不能用 —— su -c 会把子进程 cred 换成 u:r:ksu:s0。
+if su -c true >/dev/null 2>&1; then
   su -c "setsid /system/bin/sh -c 'cd /data/adb/modules/zygisksu && exec sh ./post-fs-data.sh'" > /data/local/tmp/zn_a.log 2>&1 < /dev/null &
+  echo "zygiskd_via=su_ksu"
 else
   runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisksu && exec sh ./post-fs-data.sh' > /data/local/tmp/zn_a.log 2>&1 < /dev/null &
+  echo "zygiskd_via=runcon_system_server"
 fi
 i=0
 while [ $i -lt 30 ]; do

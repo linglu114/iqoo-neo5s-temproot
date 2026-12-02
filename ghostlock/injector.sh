@@ -72,12 +72,16 @@ if [ -n "$OLDPID" ]; then
   run_root 'for p in $(pidof lspd); do kill -9 $p; done'
   sleep 2
 fi
-# Enforcing 版：lspd 跑在 su 拿到的 ksu 域（permissive），注入动作与文件访问全放行；
-# 注入后 Vector 代码在 system_server 域里执行，靠 rules54.c 里补的 execmem 规则。
-if [ "$(getenforce 2>/dev/null)" = "Enforcing" ]; then
-  run_root "setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
+# ★ Enforcing 版：lspd 必须跑在 su 拿到的 ksu 域（rules54 标成 permissive），注入动作与文件访问全放行；
+#   实测（2026-12-03）：按 getenforce 选分支是错的 —— 打靶窗口里 getenforce 一直是 Permissive，
+#   于是 lspd/zygiskd 都留在 system_server 域，翻回 Enforcing 后立刻被拒。判据改为「su 能不能用」。
+#   注入后 Vector 代码在 system_server 域里执行，靠 rules54.c 里补的 execmem 规则。
+if su -c true >/dev/null 2>&1; then
+  su -c "setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3'" >/data/local/tmp/lspd_start.log 2>&1 &
+  echo "lspd_via=su_ksu"
 else
   run_root "runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
+  echo "lspd_via=runcon_system_server"
 fi
 sleep 3
 echo "lspd_after_start=$(pidof lspd)"
