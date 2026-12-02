@@ -80,6 +80,8 @@ mkdir -p out-dev/security/selinux
 补丁脚本在 `ghostlock/patch_*.py`，可重放。**注意**：`win_bash` 会展开 `$(...)`，
 写 Kbuild 时要用 Python 脚本 + `chr(36)` 拼 `$`（`ghostlock/patch_kbuild.py`）。
 
+> **2026-12-03 更新（推翻第 9 项）**：5.4 现在编译 `selinux/sepolicy.o` + 自实现的 `selinux/rules54.o`（在 `selinux_state.ss->policydb` 上原地注入 ksu 规则，见 `ghostlock/selinux54/rules54.c` 与 `ghostlock/patch_selinux54.py`），SELinux 可恢复 **Enforcing** 且 su / Zygisk / Vector 仍可用。`-DKSU_KEEP_PERMISSIVE` 保留，但只作为「打靶窗口期不被自动回翻」的保险。完整方案与实测见 `docs/07-全链路流程.md` §4.24。
+
 编译命令：
 
 ```bash
