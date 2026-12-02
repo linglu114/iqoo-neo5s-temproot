@@ -114,6 +114,7 @@ shizuku/libs/*.jar
 shizuku/libs/*.aar
 /ksu-apk/
 ksu-build/*.ko.bak
+/tmp/
 ksu-build/*.ko.origtm
 ksu-build/*.ko.importns
 ksu-build/*.ko.prev
