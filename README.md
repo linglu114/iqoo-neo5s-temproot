@@ -15,7 +15,7 @@
 **本项目仅用于自有设备的安全研究与学习。使用前请确认你已理解并接受以下全部内容。**
 
 - 只允许内存中的漏洞利用、`init_module`、`/data` 下普通文件读写；**任何刷写分区的操作都会导致不可恢复的变砖**（分区带 secureboot 与 RPMB 校验，写错即报废）。
-- 临时 root 会把 SELinux 打成 Permissive，期间设备安全性下降；请勿在存有敏感数据的日常主力机上使用。
+- 打靶窗口期内 SELinux 会被打成 Permissive（部署结束自动 `setenforce 1` 恢复 Enforcing，见 `docs/07` §4.24）；请勿在存有敏感数据的日常主力机上使用。
 - 漏洞利用存在**硬复位 / 卡死 / 变砖**风险；同一 boot 内重复打靶会直接卡死，只能长按电源。
 - 不同固件 / 内核版本行为可能完全不同，照搬可能损坏设备；本项目只对下表这一套组合做过验证。
 - 本项目不收集任何数据，不含遥测，不联网回传。
@@ -152,7 +152,7 @@ python deploy/ne5s.py reset    # 清空 /data/adb（真·全新机器）
 - **临时 root 重启即失效**：KSU 是 LKM，重启后模块文件还在但需要重新 `init_module`。
 - **一次开机只发一枪**：同一 boot 内第二次打靶会卡死；脚本有 boot 闸门，会先自动重启。
 - **打靶后 framework 会软重启**：`system_server` 重启、Shizuku server 被杀，属正常；App 方案需回 Shizuku 重新点「启动」。
-- **SELinux 变 Permissive**：这是打靶的必然结果，部分安全应用会因此报警。
+- **SELinux 短暂变 Permissive**：打靶窗口期内必然如此，部署结束时 injector 会恢复 Enforcing（`docs/07` §4.24）；窗口期内部分安全应用仍可能短暂报警。
 - **没有现成的社区模块**：社区只有 PD2055 / 4.19 的 KernelSU 模块，与本机 `5.4.281-qgki` 不通用，必须按 [docs/04](docs/04-KernelSU移植.md) 自己编译。
 
 ---
