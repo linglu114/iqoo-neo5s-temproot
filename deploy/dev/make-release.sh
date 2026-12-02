@@ -43,6 +43,9 @@ done
 # ---- skill ----
 cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/skill/iqoo-neo5s-temproot/SKILL.md"
 
+# ---- 包根 AGENTS.md（给会自动读工作目录 AGENTS.md 的 Agent 一个入口）----
+cp "$ROOT/deploy/package-AGENTS.md" "$STAGE/AGENTS.md"
+
 # ---- 入口脚本（bash / cmd / ps1 三件套）----
 cp "$ROOT/deploy/activate.sh" "$STAGE/activate.sh"
 cp "$ROOT/deploy/activate.cmd" "$STAGE/activate.cmd"
@@ -77,6 +80,13 @@ iQOO Neo5S 临时 root + KernelSU + Vector —— 一键包 v0.1
 KernelSU-Next 与 Vector 两个管理器 APK -> 推送 -> 打靶拿临时 root -> 装 KernelSU/Vector 模块 ->
 注入 -> 自检。全程 2~4 分钟，会重启设备 1~3 次。
 
+让 AI Agent 干活（推荐，免安装）：
+    右键 skill\iqoo-neo5s-temproot\SKILL.md →「复制文件路径」→ 粘贴给 Agent，
+    再说一句：按这个 skill 把手机部署好。
+    这个路径本身就指向本包，Agent 会从路径往上三级推出包根（SKILL.md 的 §0.0），
+    所以包解压到哪个盘、哪一层、路径有没有空格中文都不影响。
+    ※ 不要把 skill 复制到 ~/.dsh/skills/：deploy/ 与 assets/ 是相对包根定位的，一搬走就找不到。
+
 常用参数：
     bash activate.sh --retry=1     只试 1 次
     bash activate.sh --fresh       先清掉 /data/adb 的模块（真·全新机器，需要当前有 root）
@@ -98,7 +108,10 @@ KernelSU-Next 与 Vector 两个管理器 APK -> 推送 -> 打靶拿临时 root -
     - 临时 root 重启即失效，每次开机要重跑一次 activate.sh
     - 请只在备用机上跑
 
-给 AI Agent：读 skill/iqoo-neo5s-temproot/SKILL.md（含执行协议与失败矩阵）。
+给 AI Agent：
+    读 skill/iqoo-neo5s-temproot/SKILL.md（含执行协议与失败矩阵）。
+    如果这个文件是被「复制路径」贴进去的，先按它的 §0.0 从路径推包根并自检，
+    不要复制 skill 目录，也不要自己去别处找 deploy/ 脚本。
 EOS
 
 echo "v$VER" > "$STAGE/VERSION"

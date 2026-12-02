@@ -17,6 +17,14 @@ description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki
 
 两条线用的是同一批脚本，**不要自己发明命令**。
 
+Agent 线有两种进入方式，等价：
+
+- **① 免安装（推荐，本包的设计）**：用户右键复制本文件路径贴给 Agent，Agent 按 §0.0 从路径推出包根后直接干活。
+- ② 作为已安装 skill 加载（skill 已在技能目录里时）。
+
+> 本文件**不需要、也不应该**被复制到 `~/.dsh/skills/`：`deploy/` 与 `assets/` 相对包根定位，
+> 一搬走就全找不到（这正是下面 §0.0 要解决的问题）。
+
 > **Windows 主机，两种角色分开看**
 > - **人是操作者**：在 cmd 里跑 `deploy\activate.cmd`（或 PowerShell 7 里 `deploy\activate.ps1`）。
 >   不要在 Windows 上让用户手敲 `bash`——那要求他自己装好并打开 Git Bash。
@@ -26,7 +34,42 @@ description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki
 
 ---
 
+## 0.0 第一步：从我的路径推出包根（无论包解压在哪）
+
+用户很可能**没有安装**我，只是在文件管理器里右键 →「复制文件路径」，把下面这一行贴进了对话框。
+这没问题，**我的路径就是包根的唯一线索**：
+
+```
+<包根>/skill/iqoo-neo5s-temproot/SKILL.md
+```
+
+把末尾的 `skill/iqoo-neo5s-temproot/SKILL.md` 去掉，剩下的就是包根（往上三级）。
+例：`D:\下载\neo5s-temproot-v0.1\skill\iqoo-neo5s-temproot\SKILL.md` ⇒ 包根 `D:\下载\neo5s-temproot-v0.1`。
+
+拿到包根后**先自检**，再往下读：
+
+```bash
+# ROOT 换成上面推出来的路径；路径含空格/中文必须整体加引号
+ROOT="/d/下载/neo5s-temproot-v0.1"
+ls "$ROOT/deploy/run-all.sh" "$ROOT/deploy/lib.sh" "$ROOT/assets" | head
+```
+
+三样都在 ⇒ 后面所有 `bash deploy/...` 都先 `cd "$ROOT"` 再执行。
+缺任何一样 ⇒ 说明路径不是包根（或包没解压完整），停下来问用户，不要自己去别处找脚本。
+
+补充规则：
+
+- 用户如果复制的是**目录**（`.../skill/iqoo-neo5s-temproot`）：同样往上两级得到包根。
+- 如果 Agent 只能访问工作目录：请用户把工作目录设为**包根**，再按 §0 执行。
+- **不要**把本文件或 `skill/` 目录复制到别的技能目录后再跑——那样相对布局断裂。
+- 路径里的空格、中文、`&`、括号都可能出现：所有路径一律双引号包住；给 `adb push` 的源路径用
+  Windows 形式（`D:/...`），见 `deploy/lib.sh` 的 `winpath()`。
+
+---
+
 ## 0. Agent 执行协议（读到这里先照做）
+
+0. **先按 §0.0 定位包根并自检**；下文所有命令都默认已在包根（`cd "$ROOT"`）下执行。
 
 1. **先探测，再动手**：跑 `bash deploy/00-probe.sh`，把输出与 §2 的表逐项核对。任一项不符就停下来说明原因，不要试。
 2. **只走 deploy/ 脚本**：`01-setup.sh` → `02-stage-a.sh` → `03-stage-b.sh`（或者直接 `run-all.sh`）。不要手敲单条 adb 命令做部署。
@@ -99,9 +142,10 @@ bash deploy/00-probe.sh
 
 ### 4.1 一键（推荐）
 
-**站在 Release 包根目录（或仓库根目录）执行**，资产路径自动识别，不需要设 `ASSET_DIR`。
+**站在 Release 包根目录（或仓库根目录）执行**，资产路径自动识别，不需要设 `ASSET_DIR`：
 
 ```bash
+cd "$ROOT"          # §0.0 推出来的包根；路径有空格/中文要加引号
 bash deploy/run-all.sh                 # 默认最多重试 3 次
 bash deploy/run-all.sh --retry=1        # 只试 1 次，快速验环境
 bash deploy/run-all.sh --reboot         # 强制先重启

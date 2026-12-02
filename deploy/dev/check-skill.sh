@@ -90,5 +90,16 @@ else
   bad "skill 未注明 fixuts 失败非致命，会误导 Agent 重启"
 fi
 
+echo "== 8. 路径即入口：skill 能自己从路径推出包根（免安装、任意解压位置） =="
+if grep -q "从我的路径推出包根" "$SK"; then note "ok  skill 有 §0.0 包根推导"; else bad "skill 缺 §0.0（粘贴路径后 Agent 不知道包根）"; fi
+if grep -q "往上三级" "$SK"; then note "ok  写明了推导规则（往上三级）"; else bad "skill 没写「往上三级」"; fi
+if grep -q '被复制到' "$SK"; then note "ok  明确禁止复制 skill 目录"; else bad "skill 没禁止复制到 ~/.dsh/skills"; fi
+if grep -q 'ROOT' "$SK" && grep -q 'cd "$ROOT"' "$SK"; then note "ok  命令以 cd \"\$ROOT\" 为前提"; else bad "命令没以包根为前提"; fi
+for f in deploy/package-AGENTS.md; do
+  if [ -f "$ROOT/$f" ]; then note "ok  $f（包根 AGENTS.md 的源）"; else bad "$f"; fi
+done
+if grep -q "package-AGENTS.md" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包会把 AGENTS.md 放在包根"; else bad "make-release 没打 AGENTS.md"; fi
+if grep -q "复制文件路径" "$ROOT/deploy/dev/make-release.sh"; then note "ok  README 教用户「复制文件路径」"; else bad "包内 README 没写粘贴路径的用法"; fi
+
 echo
 if [ "$fail" = "0" ]; then echo "SKILL_CHECK_OK"; exit 0; else echo "SKILL_CHECK_FAILED"; exit 1; fi

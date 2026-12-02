@@ -25,6 +25,23 @@ bash deploy/00-probe.sh        # 先看一眼设备状态（只读）
 
 ---
 
+## 0.1 交给 AI Agent：贴 skill 的路径就行（免安装）
+
+包内自带 skill：`skill/iqoo-neo5s-temproot/SKILL.md`。**不需要安装、也不要复制到 `~/.dsh/skills/`**：
+
+1. 文件管理器里右键 `skill\iqoo-neo5s-temproot\SKILL.md` →「复制文件路径」；
+2. 粘贴给 Agent，附一句「按这个 skill 把手机部署好」；
+3. Agent 按 SKILL.md 的 §0.0 从路径往上三级推出包根，再使用包内的 `deploy/` 与 `assets/`。
+
+入口是「路径」而不是「安装」，所以包解压到哪个盘、哪一层、路径里有没有中文或空格都不影响
+（含中文+空格的路径已实测：`activate.cmd`、`activate.sh`、资产自动识别全部正常）。
+
+包根另有 `AGENTS.md`：如果 Agent 的工作目录就是包根，它会自动读到这个文件并被指到 SKILL.md，连路径都不用贴。
+
+三条入口各管一段：人 → `activate.cmd`；Agent（贴了路径）→ SKILL.md；Agent（工作目录=包根）→ AGENTS.md。
+
+---
+
 ## 1. 一键
 
 **Windows 上不需要手动开 bash**，两个原生入口都在仓库里：
