@@ -223,22 +223,74 @@ def get_state_ok():
     return p.returncode == 0 and "device" in (p.stdout or "")
 
 
+def adb_dev_status():
+    """目标设备在 `adb devices` 里的状态：device / unauthorized / offline / none。
+
+    ★ 常见卡点：手机上还没点「允许 USB 调试」时，`adb devices` 显示 `unauthorized`，
+    `adb get-state` 直接失败。旧版只会干等 30 秒然后报「没有设备在线」，用户完全
+    不知道要去手机上点授权 —— 所以这里把状态单独读出来，翻译成手机上的动作。
+    """
+    p = adb("devices", timeout=20)
+    lines = (p.stdout or "").replace("\r", "").splitlines()[1:]
+    want = os.environ.get("SERIAL", "")
+    other = None
+    for ln in lines:
+        parts = ln.split()
+        if len(parts) < 2:
+            continue
+        serial, state = parts[0], parts[1]
+        if want and serial == want:
+            return state
+        if other is None:
+            other = state
+    return other or "none"
+
+
+def usb_hint(state):
+    """把 adb 的异常状态翻译成「请在手机上做什么」。只打印，不改设备。"""
+    if state in ("unauthorized", "authorizing"):
+        hr()
+        print("[手机] 请在手机上授予 adb 权限（当前 adb 状态：%s）" % state)
+        print("   1. 拿起手机，在弹窗里勾「一律允许使用这台计算机进行调试」")
+        print("   2. 再点「允许」")
+        print("   3. 没看到弹窗：拔插一次数据线，或开发者选项里关掉再打开「USB 调试」")
+        hr()
+        return True
+    if state == "offline":
+        hr()
+        print("[手机] 手机连着但 adb 状态是 offline —— 拔插一次数据线，或 adb kill-server 后重试")
+        hr()
+        return True
+    if state in ("none", ""):
+        hr()
+        print("[手机] 没看到手机：检查数据线 / 是否插好 / 开发者选项里的「USB 调试」是否打开")
+        hr()
+        return True
+    return False
+
+
 def wait_adb(max_s=150):
     t = 0
+    hinted = False
     while t < max_s:
         if get_state_ok():
             if t:
                 say("adb 已恢复（等了 %ds）" % t)
             return True
+        st = adb_dev_status()
+        if not hinted and st in ("unauthorized", "authorizing", "offline"):
+            hinted = True
+            usb_hint(st)
         time.sleep(5)
         t += 5
         if t % 30 == 0:
-            warn("adb 还没回来（%ds），打靶后的软重启属正常" % t)
+            warn("adb 还没回来（%ds）—— 打靶后的软重启属正常；若是首次连接请看手机上的授权弹窗" % t)
     return False
 
 
 def need_device():
     if not wait_adb(30):
+        usb_hint(adb_dev_status())
         die("没有设备在线（adb devices 自查，或用 SERIAL=xxx 指定）")
     b = sh("getprop sys.boot_completed")
     if b != "1":

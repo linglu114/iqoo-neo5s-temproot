@@ -33,6 +33,11 @@
 成功 = `kernelsu=1`、`zygote64: so=3 libz=3`、`system_server: so=3 libz=3`，最后一行 `全流程成功`。
 日志在 `deploy/.work/run_<时间戳>/`。
 
+## 两个体验细节
+
+- 手机没授权 adb 时（`adb devices` 显示 `unauthorized`），`run.cmd` 会在开头提示、`ne5s.py` 也会打印「📱 请在手机上授予 adb 权限」并继续等；手机上勾「一律允许」→「允许」即可。
+- 结束时默认停在「请按任意键退出」，窗口不会一闪而过。自动化调用请先 `set NEO5S_NO_PAUSE=1`（cmd）或 `export NEO5S_NO_PAUSE=1`（bash）。
+
 ## 别忘了
 
 - 一次开机只能打一枪；本 boot 已打靶脚本会自动重启再打（约多 40 秒）。

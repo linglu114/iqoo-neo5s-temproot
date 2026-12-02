@@ -35,6 +35,7 @@ echo [local] adb=%ADB%
 echo [local] serial=%SERIAL%
 echo [local] cmd=%CMD%%PASSTHRU%
 echo.
+call :adb_hint
 if /I "%CMD%"=="status"  goto :status
 if /I "%CMD%"=="run"     goto :run
 if /I "%CMD%"=="clean"   goto :clean
@@ -82,6 +83,20 @@ echo.
 echo [FATAL] command failed.
 goto :done
 
+:adb_hint
+rem 手机上还没点「允许 USB 调试」时给一句明确提示（脚本会继续等）
+"%ADB%" devices 2>nul | findstr /i /c:"unauthorized" >nul
+if errorlevel 1 goto :eof
+echo [提示] 手机还没授予 adb 权限：请在手机上勾选「一律允许使用这台计算机进行调试」
+echo        再点「允许」。脚本会继续等，授权后自动往下跑。
+echo.
+goto :eof
+
 :done
-if "%NEO5S_PAUSE%"=="1" pause
+rem 结束时停一下，窗口不会一闪而过，日志看得见（自动化请先 set NEO5S_NO_PAUSE=1）
+if /I "%NEO5S_NO_PAUSE%"=="1" goto :end
+echo.
+echo 请按任意键退出（日志已保存到 deploy 下的 .work 目录，脚本已经跑完了）
+pause >nul
+:end
 endlocal

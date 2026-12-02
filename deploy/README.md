@@ -106,6 +106,11 @@ python activate.py all --no-managers    # 不装两个管理器 APK
 
 失败会自动 `reboot` 重试（打靶有约 1/3 概率被 SLA 安全闸拦下，属漏洞利用本身的性质）。每次尝试的完整日志落在 `deploy/.work/run_<时间戳>/`。
 
+两处体验细节：
+
+- **手机没授权 adb 时会明确提示**：`adb devices` 状态是 `unauthorized` 时，脚本会打印「📱 请在手机上授予 adb 权限」并给出勾「一律允许」→「允许」的步骤，然后继续等；授权完成自动往下跑。
+- **跑完窗口不会一闪而过**：`activate.cmd` 结束时打印「请按任意键退出」并 `pause`。自动化调用（CI、脚本串联）请先 `set NEO5S_NO_PAUSE=1`，否则会卡在等待按键。
+
 ### 固化的边界（哪些能自动、哪些必须人工）
 
 | 情况 | 是否自动 | 说明 |
@@ -252,6 +257,7 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | 段 B `ss_so=0` 但 `zy_so=3` | lspd 没抢到 serial / 二次重启没发生 | 先跑 `04-recover.sh`；仍失败再整机重启重跑段 A |
 | **用了一段时间后 Vector 突然失效**（`ss_so=0 zy_so=0`，`zn-daemon`/`lspd` 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 清理把 daemon 连带杀掉 | **不用重新打靶**，跑 `bash deploy/04-recover.sh`（实测 30–90 秒恢复） |
 | `adb install` 停在 `Performing Streamed Install` 数分钟，屏幕最上层是「USB 已连接」、后台是 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页（`verifier_verify_adb_installs=0` 关不掉） | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」，单次 14s）；仍失败就手动点亮屏幕点一下 |
+| `adb devices` 显示 `unauthorized`（脚本会先打印「📱 请在手机上授予 adb 权限」） | 手机的 USB 调试授权弹窗还没点 | 拿起手机勾「一律允许使用这台计算机进行调试」→ 点「允许」；没看到弹窗就拔插一次数据线，或关掉再打开「USB 调试」 |
 | `adb devices` 完全空、设备管理器里也没有 ADB Interface | 驱动（老系统）/ 线 / USB 调试没开 | 换线换口；仍不行双击 `runtime\drivers\vivo_usb_driver_2022.exe` 装官方整包，再 `adb kill-server && start-server` |
 | `activate.cmd` 报「找不到 python」/「runtime\python 缺失」 | 解压不完整（杀软删了 runtime），或仓库没生成 runtime | Release 包重新解压；仓库跑 `python deploy/dev/fetch-runtime.py` |
 | `pull ips.txt` 报 `cannot create file/directory` | 中文/空格路径 + adb 新建文件的 ANSI 坑（docs/07 §4.21） | 当前 `dev_pull()` 已规避；老包请更新 |
