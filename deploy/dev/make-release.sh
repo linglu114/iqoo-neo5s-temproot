@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy/dev/make-release.sh —— 打自包含 Release 包（脚本 + 13 个资产 + 一键入口）
+# deploy/dev/make-release.sh —— 打自包含 Release 包（脚本 + 15 个资产 + 一键入口）
 #
 # 产物：deploy/dist/neo5s-temproot-v0.1/            （目录，方便检查）
 #       deploy/dist/neo5s-temproot-v0.1.tar.gz      （Linux/macOS Agent 用）
@@ -10,8 +10,8 @@
 #   activate.sh        一键入口
 #   README.txt         极简说明
 #   VERSION
-#   deploy/            run-all + 00~04 + lib.sh + slide.py + manifest
-#   assets/            13 个二进制（activate.sh 会把 ASSET_DIR 指到这里）
+#   deploy/            run-all + 00~05 + lib.sh + slide.py + manifest
+#   assets/            15 个二进制（含两个管理器 APK；activate.sh 会把 ASSET_DIR 指到这里）
 #   skill/             给 Agent 看的 SKILL.md
 set -euo pipefail
 
@@ -25,17 +25,17 @@ STAGE="$DIST/$NAME"
 winp() { if command -v winpath >/dev/null 2>&1; then winpath "$1"; else echo "$1"; fi; }
 
 # ---- 资产必须齐 ----
-check_assets || die "资产不全，无法打包（先让 13 个资产就绪）"
+check_assets || die "资产不全，无法打包（先让 15 个资产就绪）"
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/deploy" "$STAGE/assets" "$STAGE/skill/iqoo-neo5s-temproot"
 
 # ---- 脚本 ----
-for f in lib.sh slide.py assets.manifest run-all.sh 00-probe.sh 00-fetch-assets.sh 01-setup.sh 02-stage-a.sh 03-stage-b.sh 04-recover.sh; do
+for f in lib.sh slide.py assets.manifest run-all.sh 00-probe.sh 00-fetch-assets.sh 01-setup.sh 02-stage-a.sh 03-stage-b.sh 04-recover.sh 05-managers.sh; do
   cp "$ROOT/deploy/$f" "$STAGE/deploy/$f"
 done
 
-# ---- 资产（13 项，含文本类 post.sh/injector.sh/chk3.sh/ctrl.txt）----
+# ---- 资产（15 项，含文本类 post.sh/injector.sh/chk3.sh/ctrl.txt 与两个管理器 APK）----
 for name in $(asset_names); do
   cp "$ASSET_DIR/$name" "$STAGE/assets/$name"
 done
@@ -73,8 +73,9 @@ iQOO Neo5S 临时 root + KernelSU + Vector —— 一键包 v0.1
   Windows 的 activate.cmd / activate.ps1 只负责两件事：找到 Git Bash（自动跳过
   WSL 那个 bash）、把参数原样交给 activate.sh。三者行为完全一致。
 
-就这一条。脚本会：检查资产 -> 预检内核/参数 -> 本 boot 已打过靶就自动重启 -> 推送 ->
-打靶拿临时 root -> 装 KernelSU/Vector 模块 -> 注入 -> 自检。全程 2~4 分钟，会重启设备 1~3 次。
+就这一条。脚本会：检查资产 -> 预检内核/参数 -> 本 boot 已打过靶就自动重启 -> 安装
+KernelSU-Next 与 Vector 两个管理器 APK -> 推送 -> 打靶拿临时 root -> 装 KernelSU/Vector 模块 ->
+注入 -> 自检。全程 2~4 分钟，会重启设备 1~3 次。
 
 常用参数：
     bash activate.sh --retry=1     只试 1 次
@@ -85,6 +86,7 @@ iQOO Neo5S 临时 root + KernelSU + Vector —— 一键包 v0.1
     kernelsu=1
     zygote64: so=3 libz=3
     system_server: so=3 libz=3
+    管理器：v3.4.2 / 2.1（KernelSU-Next、Vector 两个 APK 已装到手机）
 
 失败：
     - 打靶没成（SLA 安全闸）= 正常概率事件，脚本会自动重启重试（默认 3 次）

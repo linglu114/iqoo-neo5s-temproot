@@ -66,7 +66,7 @@ bash deploy/00-probe.sh
 | `boot_shot` | `no` | `yes` ⇒ 本 boot 已打过靶，先 `adb reboot`（`run-all.sh` 会自动处理） |
 | `perf_event_paranoid` | `-1` | 采样会不足，先确认内核参数 |
 | `kptr_restrict` | 可为空 | 空值属正常，`post.sh` 打靶后会置 0，不用管 |
-| `dev_*` 13 项 | 数字，不是 `MISSING` | 跑 `bash deploy/00-fetch-assets.sh`（Release 包不需要，资产已内置）或 `bash deploy/01-setup.sh` 投放 |
+| `dev_*` 15 项 | 数字，不是 `MISSING` | 跑 `bash deploy/00-fetch-assets.sh`（Release 包不需要，资产已内置）或 `bash deploy/01-setup.sh` 投放 |
 
 `deploy/run-all.sh` 会把这张表自动检查一遍（内核不符直接 `die`）。
 
@@ -74,8 +74,11 @@ bash deploy/00-probe.sh
 
 ## 3. 资产（不在 git 里）
 
-需要 13 个文件：`perfips`、`pr`、`absmod`、`kernelsu_prod.ko`、`fixuts_dev.ko`、
-`post.sh`、`injector.sh`、`chk3.sh`、`ctrl.txt`、`ksud`、`meta-overlayfs.zip`、`zygisknext.zip`、`v21.zip`。
+需要 15 个文件：`perfips`、`pr`、`absmod`、`kernelsu_prod.ko`、`fixuts_dev.ko`、
+`post.sh`、`injector.sh`、`chk3.sh`、`ctrl.txt`、`ksud`、`meta-overlayfs.zip`、`zygisknext.zip`、`v21.zip`、
+`ksu-manager.apk`、`vector-manager.apk`。
+
+最后两个是**管理器 APK**：只在本机用于 `adb install`，**不推送到设备**（`01-setup.sh` 会跳过它们）。
 
 **两种布局，`deploy/lib.sh` 自动识别**：
 
@@ -104,9 +107,11 @@ bash deploy/run-all.sh --retry=1        # 只试 1 次，快速验环境
 bash deploy/run-all.sh --reboot         # 强制先重启
 bash deploy/run-all.sh --fresh          # 先清 /data/adb 的模块（真·全新，需当前有 root）
 bash deploy/run-all.sh --no-probe       # 跳过 00-probe
+bash deploy/run-all.sh --no-managers    # 不装两个管理器 APK
 ```
 
-执行顺序：探测 → 预检 → **boot 闸门**（本 boot 已打靶则自动重启）→ 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+执行顺序：探测 → 预检 → **boot 闸门**（本 boot 已打靶则自动重启）→ 安装两个管理器 APK → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+管理器装不上**不阻塞** root 与注入（只告警）；要单独补装：`bash deploy/05-managers.sh`。
 失败自动 `reboot` 重试。每轮日志在 `deploy/.work/run_<时间戳>/`（4 个独立文件）。
 
 正常耗时：**1–3 分钟**（含必要时的自动重启）。第一次跑最慢，模块装完后续更快。
@@ -114,7 +119,8 @@ bash deploy/run-all.sh --no-probe       # 跳过 00-probe
 ### 4.2 分步（失败好定位）
 
 ```bash
-bash deploy/01-setup.sh        # 投放 13 个文件并校验大小（幂等，大小一致就跳过）
+bash deploy/05-managers.sh     # 安装两个管理器 APK（幂等，已装就跳过；--force 重装）
+bash deploy/01-setup.sh        # 投放 13 个打靶资产并校验大小（幂等；两个 APK 不推送）
 bash deploy/02-stage-a.sh      # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd → injector → kill zygote
 bash deploy/03-stage-b.sh      # 等 injector 落盘 → 只读判定（自己会等到 240s）
 bash deploy/04-recover.sh      # 独立用途：Vector 失效但 KSU 还在时，不重打靶，重新注入

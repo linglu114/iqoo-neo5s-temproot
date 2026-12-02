@@ -14,7 +14,7 @@
 |---|---|
 | 电脑 | bash（Linux / macOS / Git-Bash 均可；**WSL 的 bash 不行**，adb 与 `/d/` 路径语义不同）、`adb`、`python3` |
 | 手机 | 开启 USB 调试、连上电脑、`adb devices` 能看到 |
-| 资产 | 13 个文件（见 §3）：Release 包在 `<包根>/assets/`，仓库在 `ne5s-app/assets/`，脚本自动识别 |
+| 资产 | 15 个文件（见 §3，含两个管理器 APK）：Release 包在 `<包根>/assets/`，仓库在 `ne5s-app/assets/`，脚本自动识别 |
 | 状态 | 任意。**本 boot 已打过靶时脚本会自动重启**（一次开机一枪，不会硬来） |
 
 ```bash
@@ -53,9 +53,12 @@ bash deploy/run-all.sh --retry=1         # 只试 1 次（快速验环境）
 bash deploy/run-all.sh --reboot          # 强制先重启一次
 bash deploy/run-all.sh --fresh           # 先清掉 /data/adb 的模块（真·全新，需当前有 root）
 bash deploy/run-all.sh --no-probe        # 跳过 00-probe
+bash deploy/run-all.sh --no-managers     # 不装两个管理器 APK
 ```
 
-它会依次做：探测 → **预检**（内核版本 / `perf_event_paranoid=-1` / 13 个资产）→ **boot 闸门** → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+它会依次做：探测 → **预检**（内核版本 / `perf_event_paranoid=-1` / 15 个资产）→ **boot 闸门** → **安装两个管理器 APK** → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+
+管理器装不上**不阻塞** root 与注入（只告警）；补装：`bash deploy/05-managers.sh`（已装会跳过，`--force` 重装）。
 
 失败会自动 `reboot` 重试（打靶有约 1/3 概率被 SLA 安全闸拦下，属漏洞利用本身的性质）。每次尝试的完整日志落在 `deploy/.work/run_<时间戳>/`。
 
@@ -74,7 +77,8 @@ bash deploy/run-all.sh --no-probe        # 跳过 00-probe
 ## 2. 分步（推荐，失败好定位）
 
 ```bash
-bash deploy/01-setup.sh        # 投放 13 个文件到 /data/local/tmp 并校验大小
+bash deploy/05-managers.sh     # 安装两个管理器 APK（幂等；已装就跳过）
+bash deploy/01-setup.sh        # 投放 13 个打靶资产到 /data/local/tmp 并校验大小（两个 APK 不推送）
 bash deploy/02-stage-a.sh      # 采样 → 求 slide → 打靶 → KSU → zygiskd → injector → kill zygote
 bash deploy/03-stage-b.sh      # 等 injector 落盘 → 只读判定
 bash deploy/04-recover.sh      # 仅在 Vector 失效但 KSU 还在时用：不重打靶，重新注入
@@ -91,6 +95,7 @@ bash deploy/04-recover.sh      # 仅在 Vector 失效但 KSU 还在时用：不�
 | `perfips`、`pr`、`absmod` | 编译：`ghostlock/build_all.sh`（见 docs/03） |
 | `kernelsu_prod.ko`、`fixuts_dev.ko` | 编译：`ksu-build/`（见 docs/04，需 WSL + clang11 + LTO + CFI） |
 | `post.sh`、`injector.sh`、`chk3.sh`、`ctrl.txt` | 本仓库文本，直接从 `ne5s-app/assets/` 取 |
+| `ksu-manager.apk`（16,682,167 B）、`vector-manager.apk`（3,140,174 B） | 管理器 APK，只在本机用于 `adb install`，**不推设备** |
 | `ksud`、`meta-overlayfs.zip`、`zygisknext.zip`、`v21.zip` | 首次部署用（见下）。`v21.zip` 里的 `daemon.apk` 已换成打过 dex2oat 补丁的版本（3,293,384 B，`sha256` 已同步） |
 
 > **全新机器第一次跑会自动装模块**：`post.sh` 的 `[2.5]` 段会 `cp ksud` → `ksud module install` 三个 zip
@@ -212,6 +217,9 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | **Windows `activate.cmd`（解压包内，从 cmd 拉起）** | ✅ | 2m20s |
 | 无上下文子代理 + skill（旧包，需手动 `ASSET_DIR=./assets`） | ✅ | 1m12s |
 | **修复后 Release 包内直接 `bash deploy/run-all.sh`（不设 `ASSET_DIR`）** | ✅ | 2m16s |
+| **`--fresh`：清空 `/data/adb` 的模块 + 自动重启 + 装两个管理器 + 三模块首次安装 + 注入** | ✅ | 3m00s |
+| 管理器单独安装（16.7 MB + 3.1 MB，第一次跑） | ✅ | 12 s |
+| 管理器重复安装（幂等，两行「已安装…跳过」） | ✅ | 1 s |
 
 Windows 入口那次（13:48:44 → 13:51:04）：解压包里的 `activate.cmd` 自己找到 Git Bash → 走 `activate.sh` →
 因为本 boot 已打过靶自动重启 → 第 1 次尝试就全绿（`kernelsu=1` / `zygote64: so=3 libz=3` / `system_server: so=3 libz=3`）。

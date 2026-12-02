@@ -31,7 +31,7 @@ for name in $(asset_names); do
   if grep -q "$name" "$SK"; then note "ok  $name"; else bad "skill 未提资产 $name"; fi
 done
 echo "  资产总数=$n"
-grep -q "13 个" "$SK" && note "ok  文中写的是 13 个" || bad "文中资产数量与实际 $n 不一致"
+grep -q "$n 个" "$SK" && note "ok  文中写的是 $n 个" || bad "文中资产数量与实际 $n 不一致"
 
 echo "== 4. skill 提到的判据关键字在设备端脚本里存在 =="
 for kw in READY_FOR_B ss_so ss_libz zn_procs abort_msg; do
@@ -43,8 +43,20 @@ for kw in READY_FOR_B ss_so ss_libz zn_procs abort_msg; do
 done
 
 echo "== 5. run-all 支持 skill 里写的四个参数 =="
-for p in --retry= --reboot --fresh --no-probe; do
+for p in --retry= --reboot --fresh --no-probe --no-managers; do
   if grep -q -- "$p" "$ROOT/deploy/run-all.sh"; then note "ok  $p"; else bad "run-all 不支持 $p"; fi
+done
+
+echo "== 5b. 两个管理器 APK 的安装链路完整 =="
+for f in deploy/05-managers.sh; do
+  if [ -f "$ROOT/$f" ]; then note "ok  $f"; else bad "$f"; fi
+done
+grep -q "LOCAL_ASSETS" "$ROOT/deploy/lib.sh" && note "ok  lib.sh 标注了仅本地资产" || bad "lib.sh 缺 LOCAL_ASSETS"
+grep -q "is_local_asset" "$ROOT/deploy/01-setup.sh" && note "ok  01-setup 不推 APK" || bad "01-setup 会把 APK 推到设备"
+grep -q "05-managers" "$ROOT/deploy/run-all.sh" && note "ok  run-all 带管理器步骤" || bad "run-all 没调 05-managers"
+grep -q "05-managers.sh" "$ROOT/deploy/dev/make-release.sh" && note "ok  打包会带上 05-managers" || bad "make-release 没带 05-managers"
+for a in ksu-manager.apk vector-manager.apk; do
+  grep -q "$a" "$ROOT/deploy/lib.sh" && note "ok  ASSETS 含 $a" || bad "ASSETS 缺 $a"
 done
 
 echo "== 6. Windows / bash 三个入口都在，且行为一致 =="

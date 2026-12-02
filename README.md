@@ -54,14 +54,15 @@ bash deploy/run-all.sh --fresh           # 先清 /data/adb 的模块（真·全
 > `activate.cmd` / `activate.ps1` 只做两件事：找 Git Bash（**自动跳过 WSL 的 bash**，WSL 里 adb 与 `/d/` 路径语义不同）、
 > 把参数原样交给 `activate.sh`。没装 Git for Windows 会明确提示 `winget install --id Git.Git -e`。
 
-它会：探测 → **预检**（内核 / `perf_event_paranoid=-1` / 13 个资产）→ **boot 闸门**（本 boot 已打靶则自动重启，绝不硬打）
+它会：探测 → **预检**（内核 / `perf_event_paranoid=-1` / 15 个资产）→ **boot 闸门**（本 boot 已打靶则自动重启，绝不硬打）→ **装两个管理器 APK**
 → 投放资产 → 段 A → 等 adb 恢复 → 段 B。失败自动 `reboot` 重试，每轮日志落在 `deploy/.work/run_<时间戳>/`。
 
 需要分步定位时（每个都能单独跑）：
 
 ```bash
 bash deploy/00-probe.sh     # 只读探测：内核/锁状态/是否已打过靶/资产是否齐
-bash deploy/01-setup.sh     # 投放 13 个资产到 /data/local/tmp（幂等）
+bash deploy/05-managers.sh  # 安装 KernelSU-Next / Vector 管理器（幂等）
+bash deploy/01-setup.sh     # 投放 13 个打靶资产到 /data/local/tmp（幂等）
 bash deploy/02-stage-a.sh   # 采样 → 求 KASLR slide → 打靶 → KSU → 模块 → zygiskd → injector → kill zygote
 bash deploy/03-stage-b.sh   # 等 injector 落盘 → 只读判定
 bash deploy/04-recover.sh   # 独立用途：Vector 失效但 KSU 还在时重新注入，不重打靶

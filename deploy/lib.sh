@@ -38,7 +38,15 @@ ctrl.txt|0|KASLR 正对照符号表（addr width name）
 ksud|1|KernelSU 用户态（首次部署：ksud module install）
 meta-overlayfs.zip|0|元模块 OverlayFS 1.3.1（首次部署）
 zygisknext.zip|0|Zygisk Next 1.5.3（首次部署）
-v21.zip|0|Vector v2.1，daemon.apk 已换 patched 版（首次部署）"
+v21.zip|0|Vector v2.1，daemon.apk 已换 patched 版（首次部署）
+ksu-manager.apk|0|KernelSU-Next 管理器 APK（装到手机上，不推 /data/local/tmp）
+vector-manager.apk|0|Vector 管理器 APK（装到手机上，不推 /data/local/tmp）"
+
+# 只在本机用于 adb install 的资产：不往设备 /data/local/tmp 推
+LOCAL_ASSETS="ksu-manager.apk vector-manager.apk"
+is_local_asset() {
+  case " $LOCAL_ASSETS " in *" $1 "*) return 0 ;; *) return 1 ;; esac
+}
 
 # ---- 输出 ----
 ts()  { date '+%H:%M:%S'; }
@@ -153,4 +161,9 @@ dev_count() {
   local n
   n=$(ash "grep -c '$1' $2 2>/dev/null" 2>/dev/null | tr -d '\r')
   echo "${n:-0}"
+}
+# dev_version <pkg>：设备上已安装的 versionName，没装返回空
+dev_version() {
+  ash "dumpsys package $1 2>/dev/null | grep -m1 versionName" 2>/dev/null \
+    | tr -d '\r' | sed 's/.*versionName=//'
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy/run-all.sh —— 一条命令跑完：预检 → 投放 → 段 A（打靶+KSU+模块）→ 注入 → 段 B（自检）
+# deploy/run-all.sh —— 一条命令跑完：预检 → 装管理器 → 投放 → 段 A（打靶+KSU+模块）→ 注入 → 段 B（自检）
 #
 # 用法：
 #   bash deploy/run-all.sh                  # 默认最多重试 3 次
@@ -7,6 +7,7 @@
 #   bash deploy/run-all.sh --reboot          # 先重启一次（确保干净 boot）
 #   bash deploy/run-all.sh --fresh           # 先清掉 /data/adb 下的模块（真·全新，需当前有 root）
 #   bash deploy/run-all.sh --no-probe        # 跳过 00-probe
+#   bash deploy/run-all.sh --no-managers     # 跳过 05-managers（不装两个管理器 APK）
 #
 # 固化边界（重要）：
 #   * 一次开机只能打一枪。若本 boot 已经打过（/proc/modules 有 kernelsu），脚本会自动重启后再打，
@@ -21,6 +22,7 @@ RETRY=3
 FORCE_REBOOT=0
 FRESH=0
 SKIP_PROBE="${SKIP_PROBE:-0}"
+MANAGERS=1
 
 for arg in "$@"; do
   case "$arg" in
@@ -28,7 +30,8 @@ for arg in "$@"; do
     --reboot)    FORCE_REBOOT=1 ;;
     --fresh)     FRESH=1 ;;
     --no-probe)  SKIP_PROBE=1 ;;
-    -h|--help)   sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-managers) MANAGERS=0 ;;
+    -h|--help)   sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)           die "未知参数: $arg（--help 看用法）" ;;
   esac
 done
@@ -107,7 +110,7 @@ preflight() {
 hr
 say "iQOO Neo5S 临时 root + KernelSU + Vector —— 全流程"
 say "硬约束：只利用漏洞，不刷写任何分区；临时 root 重启即失效"
-say "参数：retry=$RETRY reboot=$FORCE_REBOOT fresh=$FRESH"
+say "参数：retry=$RETRY reboot=$FORCE_REBOOT fresh=$FRESH managers=$MANAGERS"
 hr
 
 # 资产检查放在设备检查之前：没插手机也能先告诉你缺哪几个资产
@@ -145,6 +148,17 @@ elif [ "$FORCE_REBOOT" = "1" ]; then
   reboot_and_wait
 fi
 
+# ---- 管理器 APK（一次装好即可，重试循环里不重复跑；失败不阻塞 root/注入）----
+if [ "$MANAGERS" = "1" ]; then
+  hr
+  say "步骤 0/4：安装管理器（KernelSU-Next / Vector）"
+  if ! run_step 05-managers "$DEPLOY_DIR/05-managers.sh"; then
+    warn "管理器未全部装好 —— 不影响 root 与 Vector 注入，流程继续"
+    warn "稍后可单独重跑：bash deploy/05-managers.sh"
+  fi
+  wait_adb 60 || true
+fi
+
 # ---- 重试循环 ----
 attempt=1
 while [ "$attempt" -le "$RETRY" ]; do
@@ -152,14 +166,14 @@ while [ "$attempt" -le "$RETRY" ]; do
   say "第 $attempt/$RETRY 次尝试（$(date '+%H:%M:%S')）"
   hr
 
-  say "步骤 1/3：投放资产"
+  say "步骤 1/4：投放资产"
   if ! run_step 01-setup "$DEPLOY_DIR/01-setup.sh"; then
     warn "投放失败"; break
   fi
   wait_adb 120 || die "投放后 adb 掉了"
 
   hr
-  say "步骤 2/3：段 A（打靶 → KSU → 模块 → zygiskd → injector → kill zygote）"
+  say "步骤 2/4：段 A（打靶 → KSU → 模块 → zygiskd → injector → kill zygote）"
   if ! run_step 02-stage-a "$DEPLOY_DIR/02-stage-a.sh"; then
     warn "段 A 失败（第 $attempt 次）"
     if ! a get-state >/dev/null 2>&1; then
@@ -180,10 +194,11 @@ while [ "$attempt" -le "$RETRY" ]; do
   wait_adb 180 || warn "adb 还没回来，继续试段 B（它自己会重试）"
 
   hr
-  say "步骤 3/3：段 B（等 injector 落盘 → 判据）"
+  say "步骤 3/4：段 B（等 injector 落盘 → 判据）"
   if run_step 03-stage-b "$DEPLOY_DIR/03-stage-b.sh"; then
     hr
     say "🎉 全流程成功：临时 root + KernelSU + Vector 已就绪（第 $attempt 次尝试）"
+    say "   管理器：$(dev_version com.rifsxd.ksunext) / $(dev_version org.matrix.vector.manager)"
     say "   KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073)」"
     say "   日志：$RUN_DIR"
     hr

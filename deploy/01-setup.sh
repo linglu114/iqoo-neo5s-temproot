@@ -12,7 +12,14 @@ say "目标：$DEV_TMP"
 
 pushed=0
 skipped=0
+localonly=0
 for n in $(asset_names); do
+  if is_local_asset "$n"; then
+    printf '  - %-20s (仅本地，供 05-managers 安装，不推送)
+' "$n"
+    localonly=$((localonly+1))
+    continue
+  fi
   local_sz=$(wc -c < "$ASSET_DIR/$n" | tr -d ' ')
   dev_sz=$(ash "stat -c %s $DEV_TMP/$n 2>/dev/null" | tr -d '\r')
   if [ "${dev_sz:-}" = "$local_sz" ]; then
@@ -32,6 +39,7 @@ ash "chmod 644 $DEV_TMP/post.sh $DEV_TMP/injector.sh $DEV_TMP/chk3.sh $DEV_TMP/c
 hr
 say "校验（设备端大小 / 权限）"
 for n in $(asset_names); do
+  is_local_asset "$n" && continue
   sz=$(ash "stat -c %s $DEV_TMP/$n 2>/dev/null" | tr -d '\r')
   local_sz=$(wc -c < "$ASSET_DIR/$n" | tr -d ' ')
   if [ "${sz:-}" = "$local_sz" ]; then st=OK; else st=BAD; fi
@@ -40,5 +48,5 @@ done
 ash "ls -l $DEV_TMP/perfips $DEV_TMP/pr $DEV_TMP/absmod" | tr -d '\r' | sed 's/^/  /'
 
 hr
-say "完成：推送 $pushed 个，跳过 $skipped 个"
+say "完成：推送 $pushed 个，跳过 $skipped 个，仅本地 $localonly 个"
 say "下一步：bash deploy/02-stage-a.sh"
