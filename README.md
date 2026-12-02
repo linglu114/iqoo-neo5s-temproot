@@ -29,12 +29,30 @@
 
 **你的入口**：首选一条命令，已经固化（预检 + boot 闸门 + 自动重试 + 日志归档）：
 
+**Windows**（不需要手动开 bash）：
+
+```bat
+deploy\activate.cmd                     :: 双击也行，或在 cmd 里运行
+deploy\activate.cmd --retry=1            :: 只试 1 次
+deploy\activate.cmd --fresh              :: 先清 /data/adb 的模块（真·全新，需当前有 root）
+```
+
+```powershell
+.\deploy\activate.ps1                   # PowerShell 7 优先；被策略拦住就加 -ExecutionPolicy Bypass
+```
+
+**Linux / macOS / 任意 bash**：
+
 ```bash
+bash deploy/activate.sh                 # 等价入口（找 adb / python → 转 run-all）
 bash deploy/run-all.sh                  # 默认最多重试 3 次
 bash deploy/run-all.sh --retry=1         # 只试 1 次
 bash deploy/run-all.sh --reboot          # 强制先重启
 bash deploy/run-all.sh --fresh           # 先清 /data/adb 的模块（真·全新，需当前有 root）
 ```
+
+> `activate.cmd` / `activate.ps1` 只做两件事：找 Git Bash（**自动跳过 WSL 的 bash**，WSL 里 adb 与 `/d/` 路径语义不同）、
+> 把参数原样交给 `activate.sh`。没装 Git for Windows 会明确提示 `winget install --id Git.Git -e`。
 
 它会：探测 → **预检**（内核 / `perf_event_paranoid=-1` / 13 个资产）→ **boot 闸门**（本 boot 已打靶则自动重启，绝不硬打）
 → 投放资产 → 段 A → 等 adb 恢复 → 段 B。失败自动 `reboot` 重试，每轮日志落在 `deploy/.work/run_<时间戳>/`。

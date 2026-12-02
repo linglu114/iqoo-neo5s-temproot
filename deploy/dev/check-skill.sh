@@ -47,5 +47,14 @@ for p in --retry= --reboot --fresh --no-probe; do
   if grep -q -- "$p" "$ROOT/deploy/run-all.sh"; then note "ok  $p"; else bad "run-all 不支持 $p"; fi
 done
 
+echo "== 6. Windows / bash 三个入口都在，且行为一致 =="
+for f in deploy/activate.sh deploy/activate.cmd deploy/activate.ps1; do
+  if [ -f "$ROOT/$f" ]; then note "ok  $f"; else bad "$f"; fi
+done
+if grep -q "System32" "$ROOT/deploy/activate.cmd"; then note "ok  cmd 会跳过 WSL 的 bash"; else bad "cmd 没做 WSL 排除"; fi
+if grep -q "microsoft" "$ROOT/deploy/activate.cmd"; then note "ok  cmd 会校验 uname 不是 WSL"; else bad "cmd 缺 WSL 运行时校验"; fi
+if grep -q "activate.sh" "$ROOT/deploy/activate.ps1"; then note "ok  ps1 转发 activate.sh"; else bad "ps1 没转发 activate.sh"; fi
+if grep -q "activate.cmd" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包会带上三个入口"; else bad "make-release 没带 Windows 入口"; fi
+
 echo
 if [ "$fail" = "0" ]; then echo "SKILL_CHECK_OK"; exit 0; else echo "SKILL_CHECK_FAILED"; exit 1; fi

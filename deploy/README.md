@@ -12,7 +12,7 @@
 
 | 项 | 要求 |
 |---|---|
-| 电脑 | bash（Linux / macOS / WSL / Git-Bash 均可）、`adb`、`python3` |
+| 电脑 | bash（Linux / macOS / Git-Bash 均可；**WSL 的 bash 不行**，adb 与 `/d/` 路径语义不同）、`adb`、`python3` |
 | 手机 | 开启 USB 调试、连上电脑、`adb devices` 能看到 |
 | 资产 | `ne5s-app/assets/` 下 13 个文件（见 §3；含首次部署用的 `ksud` 与三个模块 zip） |
 | 状态 | 任意。**本 boot 已打过靶时脚本会自动重启**（一次开机一枪，不会硬来） |
@@ -27,7 +27,27 @@ bash deploy/00-probe.sh        # 先看一眼设备状态（只读）
 
 ## 1. 一键
 
+**Windows 上不需要手动开 bash**，两个原生入口都在仓库里：
+
+```bat
+deploy\activate.cmd                     :: cmd 里运行，或直接双击
+deploy\activate.cmd --retry=1
+deploy\activate.cmd --fresh
+```
+
+```powershell
+.\deploy\activate.ps1                   # PowerShell 7 优先
+.\deploy\activate.ps1 --retry=1
+```
+
+它们只做两件事：找 Git Bash（**自动跳过 `C:\Windows\System32\bash.exe` 这个 WSL 存根**，也拒绝 WSL 的 `uname -r`）、
+把参数原样交给 `activate.sh`。找不到 Git Bash 时给出 `winget install --id Git.Git -e --source winget`，
+也可以自行 `set NEO5S_BASH=C:\...\bin\bash.exe` 指定。
+
+**bash 环境**（Linux / macOS / Git Bash）：
+
 ```bash
+bash deploy/activate.sh                 # 等价入口
 bash deploy/run-all.sh                  # 默认最多重试 3 次
 bash deploy/run-all.sh --retry=1         # 只试 1 次（快速验环境）
 bash deploy/run-all.sh --reboot          # 强制先重启一次

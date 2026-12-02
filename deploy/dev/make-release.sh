@@ -43,31 +43,10 @@ done
 # ---- skill ----
 cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/skill/iqoo-neo5s-temproot/SKILL.md"
 
-# ---- activate.sh ----
-cat > "$STAGE/activate.sh" <<'EOS'
-#!/usr/bin/env bash
-# 一键激活：解压后直接 bash activate.sh
-#
-# 做的事：检查 adb → 指向包内 assets → 走 deploy/run-all.sh（预检 / boot 闸门 / 重试）
-set -uo pipefail
-HERE="$(cd "$(dirname "$0")" && pwd)"
-export ASSET_DIR="$HERE/assets"
-
-ADB_BIN="${ADB:-adb}"
-if ! command -v "$ADB_BIN" >/dev/null 2>&1 && [ ! -x "$ADB_BIN" ]; then
-  echo "[FATAL] 找不到 adb（$ADB_BIN）。装 Android platform-tools，或用 ADB=/path/to/adb 指定" >&2
-  exit 1
-fi
-
-# slide.py 需要 Python 3（采样地址聚类），缺了会在段 A 中途才失败，提前拦住
-if ! command -v python >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1 && ! command -v py >/dev/null 2>&1; then
-  echo "[FATAL] 找不到 python（求 KASLR slide 需要 Python 3）。装 Python 3 后重试" >&2
-  exit 1
-fi
-
-cd "$HERE"
-exec bash "$HERE/deploy/run-all.sh" "$@"
-EOS
+# ---- 入口脚本（bash / cmd / ps1 三件套）----
+cp "$ROOT/deploy/activate.sh" "$STAGE/activate.sh"
+cp "$ROOT/deploy/activate.cmd" "$STAGE/activate.cmd"
+cp "$ROOT/deploy/activate.ps1" "$STAGE/activate.ps1"
 if command -v chmod >/dev/null 2>&1; then chmod +x "$STAGE/activate.sh"; fi   # win_bash 没有 chmod
 
 # ---- README.txt ----
@@ -78,10 +57,21 @@ iQOO Neo5S 临时 root + KernelSU + Vector —— 一键包 v0.1
 前置（电脑上）：
     - adb（Android platform-tools），手机开 USB 调试并连上
     - Python 3（求 KASLR slide 用；PATH 里有 python/python3/py 即可）
+    - Windows 上还需要 Git for Windows（提供 Git Bash）
+        winget install --id Git.Git -e --source winget
 
 用法（电脑上，手机已开 USB 调试并连上）：
 
-    bash activate.sh
+  Windows（推荐）：
+      双击 activate.cmd
+      或在 cmd 窗口里：        activate.cmd
+      或在 PowerShell 7 里：   .\activate.ps1
+
+  Linux / macOS：
+      bash activate.sh
+
+  Windows 的 activate.cmd / activate.ps1 只负责两件事：找到 Git Bash（自动跳过
+  WSL 那个 bash）、把参数原样交给 activate.sh。三者行为完全一致。
 
 就这一条。脚本会：检查资产 -> 预检内核/参数 -> 本 boot 已打过靶就自动重启 -> 推送 ->
 打靶拿临时 root -> 装 KernelSU/Vector 模块 -> 注入 -> 自检。全程 2~4 分钟，会重启设备 1~3 次。

@@ -12,10 +12,15 @@ description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki
 
 | 路径 | 入口 | 适用 |
 |---|---|---|
-| **脚本线** | `bash deploy/run-all.sh` | 人手动跑，一条命令到底（已固化：预检 + boot 闸门 + 自动重试 + 日志归档） |
+| **脚本线** | `deploy/activate.cmd`（Windows）或 `bash deploy/run-all.sh` | 人手动跑，一条命令到底（已固化：预检 + boot 闸门 + 自动重试 + 日志归档） |
 | **Agent 线** | 本文件 | AI Agent 按下面的协议执行，逐步核对判据 |
 
 两条线用的是同一批脚本，**不要自己发明命令**。
+
+> **Windows 主机**：让用户在 cmd 里跑 `deploy\activate.cmd`（或 PowerShell 7 里 `deploy\activate.ps1`），
+> 不要在 Windows 上直接调 `bash deploy/run-all.sh`——那要求用户自己先装好并打开 Git Bash。
+> 这两个入口只做「找 Git Bash（跳过 WSL 存根）→ 转交 activate.sh」，与 bash 用法参数完全一致。
+> 如果你（Agent）在 Windows 上，优先用 `tools.win_bash` 跑 `bash deploy/run-all.sh`，它本身就是 MSYS。
 
 ---
 

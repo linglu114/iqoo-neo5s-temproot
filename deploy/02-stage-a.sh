@@ -65,7 +65,8 @@ done
 
 slide_rc=0
 # 注意：python 是 Windows 原生程序，不认 MSYS 的 /d/... 路径，必须 winpath
-slide_out=$("$PY" "$(winpath "$DEPLOY_DIR/slide.py")" "$(winpath "$WORK_DIR/sample.txt")" --ctrl "$(winpath "$ASSET_DIR/ctrl.txt")") || slide_rc=$?
+# PYTHONIOENCODING：cmd 里 chcp 65001 之后 python 仍按 GBK 写中文会乱码，强制 UTF-8
+slide_out=$(PYTHONIOENCODING=utf-8 "$PY" "$(winpath "$DEPLOY_DIR/slide.py")" "$(winpath "$WORK_DIR/sample.txt")" --ctrl "$(winpath "$ASSET_DIR/ctrl.txt")") || slide_rc=$?
 printf '%s\n' "$slide_out" | sed 's/^/  /'
 [ "$slide_rc" -eq 0 ] || die "求 slide 失败（NOSLIDE 就是证据不足，不要猜；换一次开机重来）"
 SLIDE=$(printf '%s\n' "$slide_out" | awk '/^SLIDE /{print $2}')
