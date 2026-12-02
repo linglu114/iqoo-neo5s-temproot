@@ -221,12 +221,17 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | **`--fresh`：清空 `/data/adb` 的模块 + 自动重启 + 装两个管理器 + 三模块首次安装 + 注入** | ✅ | 3m00s |
 | 管理器单独安装（16.7 MB + 3.1 MB，第一次跑） | ✅ | 12 s |
 | 管理器重复安装（幂等，两行「已安装…跳过」） | ✅ | 1 s |
+| **无人值守 Release 包全流程（先 `adb uninstall org.matrix.vector.manager`，05 自动点「继续安装」把管理器装回）** | ✅ | 2m29s |
 
 Windows 入口那次（13:48:44 → 13:51:04）：解压包里的 `activate.cmd` 自己找到 Git Bash → 走 `activate.sh` →
 因为本 boot 已打过靶自动重启 → 第 1 次尝试就全绿（`kernelsu=1` / `zygote64: so=3 libz=3` / `system_server: so=3 libz=3`）。
 `activate.ps1` 走同一条链路（已单独验证 `-h` 与参数透传）。
 
 修复 `update` 标记问题（见 `docs/07` §4.14）之后，**连续 10 次全流程成功（10/10）**：1 次真·全新机器、1 次幂等路径、8 次 reboot 连跑。8 个 reboot 轮次的 KASLR `SLIDE` 全部不同（证明每次都是新 boot 新打靶），没有一轮命中 SLA 安全闸或 pr 卡死。
+
+无人值守那次（18:52:57 → 18:55:26）：包内 `bash deploy/run-all.sh --retry=1 --no-probe`，全程无人工点击——
+`18:53:52` 自动重启完成 → `18:54:01` 装管理器（Vector 管理器被卸载过）→ `18:54:16` 自动点「继续安装」→ `18:54:24` 装好 →
+`18:54:48` SLIDE → `18:55:01` POST-A DONE → `18:55:20` INJECT_OK → `18:55:26` 全绿。
 
 单轮 2m20s–2m30s；打靶本身的概率性失败（约 1/3 的「SLA 认不出自己 task_struct ⇒ 不开火」，见 `docs/07` §4.17）只需重跑，脚本会快速失败而不是白等 900s。
 
