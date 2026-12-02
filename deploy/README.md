@@ -27,9 +27,10 @@ bash deploy/00-probe.sh        # 先看一眼设备状态（只读）
 
 ## 0.1 交给 AI Agent：贴 skill 的路径就行（免安装）
 
-包内自带 skill：`skill/iqoo-neo5s-temproot/SKILL.md`。**不需要安装、也不要复制到 `~/.dsh/skills/`**：
+包内自带 skill：**包根第一层的 `SKILL.md`**（仓库里在 `skill/iqoo-neo5s-temproot/SKILL.md`）。
+**不需要安装、也不要复制到 `~/.dsh/skills/`**：
 
-1. 文件管理器里右键 `skill\iqoo-neo5s-temproot\SKILL.md` →「复制文件路径」；
+1. 文件管理器里右键包根的 `SKILL.md` →「复制文件路径」；
 2. 粘贴给 Agent，附一句「按这个 skill 把手机部署好」；
 3. Agent 按 SKILL.md 的 §0.0 从路径往上三级推出包根，再使用包内的 `deploy/` 与 `assets/`。
 

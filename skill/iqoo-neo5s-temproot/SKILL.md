@@ -17,10 +17,10 @@ description: 在 iQOO Neo5S（V2154A / PD2154，Android 14，内核 5.4.281-qgki
 
 两条线用的是同一批脚本，**不要自己发明命令**。
 
-Agent 线有两种进入方式，等价：
+Agent 线两种进入方式，等价：
 
-- **① 免安装（推荐，本包的设计）**：用户右键复制本文件路径贴给 Agent，Agent 按 §0.0 从路径推出包根后直接干活。
-- ② 作为已安装 skill 加载（skill 已在技能目录里时）。
+- **① 免安装（推荐，本包的设计）**：Release 包里本文件就在**包根第一层** `SKILL.md`；用户右键复制它的路径贴给 Agent，Agent 按 §0.0 确认包根后直接干活。
+- ② 作为已安装 skill 加载（仓库里的 `skill/iqoo-neo5s-temproot/` 版本）。
 
 > 本文件**不需要、也不应该**被复制到 `~/.dsh/skills/`：`deploy/` 与 `assets/` 相对包根定位，
 > 一搬走就全找不到（这正是下面 §0.0 要解决的问题）。
@@ -34,34 +34,42 @@ Agent 线有两种进入方式，等价：
 
 ---
 
-## 0.0 第一步：从我的路径推出包根（无论包解压在哪）
+## 0.0 第一步：确认包根（我就在包根，一眼能看到）
 
-用户很可能**没有安装**我，只是在文件管理器里右键 →「复制文件路径」，把下面这一行贴进了对话框。
-这没问题，**我的路径就是包根的唯一线索**：
+**在 Release 包里，本文件就在包根第一层**：
 
 ```
-<包根>/skill/iqoo-neo5s-temproot/SKILL.md
+neo5s-temproot-v0.1/
+├── SKILL.md      ← 我（不用进子目录找）
+├── AGENTS.md
+├── activate.cmd / .ps1 / .sh
+├── assets/  deploy/  README.txt
 ```
 
-把末尾的 `skill/iqoo-neo5s-temproot/SKILL.md` 去掉，剩下的就是包根（往上三级）。
-例：`D:\下载\neo5s-temproot-v0.1\skill\iqoo-neo5s-temproot\SKILL.md` ⇒ 包根 `D:\下载\neo5s-temproot-v0.1`。
+所以：**如果我是被「复制文件路径」贴进来的，包根 = 我所在的那个目录**，不用做任何路径运算。
+（开发仓库里的副本在 `<仓库>/skill/iqoo-neo5s-temproot/SKILL.md`，那时包根 = 我的目录再往上**两级**。）
 
-拿到包根后**先自检**，再往下读：
+两种布局用同一个判据认出来——**包根一定同时有 `deploy/run-all.sh` 和 `assets/`（或 `ne5s-app/assets/`）**：
 
 ```bash
-# ROOT 换成上面推出来的路径；路径含空格/中文必须整体加引号
-ROOT="/d/下载/neo5s-temproot-v0.1"
-ls "$ROOT/deploy/run-all.sh" "$ROOT/deploy/lib.sh" "$ROOT/assets" | head
+# SKILL 换成你的实际路径；路径含空格/中文/括号必须整体加引号
+SKILL="/d/下载/neo5s-temproot-v0.1/SKILL.md"
+
+ROOT="$(cd "$(dirname "$SKILL")" && pwd)"          # 先假设我就在包根
+if [ ! -f "$ROOT/deploy/run-all.sh" ]; then         # 不在，就当仓库布局：我的目录再往上两级
+  ROOT="$(cd "$ROOT/../.." && pwd)"
+fi
+ls "$ROOT/deploy/run-all.sh" "$ROOT/deploy/lib.sh" "$ROOT/activate.cmd" | head
 ```
 
 三样都在 ⇒ 后面所有 `bash deploy/...` 都先 `cd "$ROOT"` 再执行。
-缺任何一样 ⇒ 说明路径不是包根（或包没解压完整），停下来问用户，不要自己去别处找脚本。
+缺任何一样 ⇒ 说明路径不对（或包没解压完整），停下来问用户，不要自己去别处找脚本。
 
 补充规则：
 
-- 用户如果复制的是**目录**（`.../skill/iqoo-neo5s-temproot`）：同样往上两级得到包根。
+- 用户如果复制的是**目录**：目录里若有 `SKILL.md` 且同级有 `deploy/`，那就是包根。
 - 如果 Agent 只能访问工作目录：请用户把工作目录设为**包根**，再按 §0 执行。
-- **不要**把本文件或 `skill/` 目录复制到别的技能目录后再跑——那样相对布局断裂。
+- **不要**把本文件复制到别的技能目录后再跑——`deploy/` 与 `assets/` 是相对包根定位的，搬走就断。
 - 路径里的空格、中文、`&`、括号都可能出现：所有路径一律双引号包住；给 `adb push` 的源路径用
   Windows 形式（`D:/...`），见 `deploy/lib.sh` 的 `winpath()`。
 

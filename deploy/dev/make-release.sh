@@ -12,7 +12,7 @@
 #   VERSION
 #   deploy/            run-all + 00~05 + lib.sh + slide.py + manifest
 #   assets/            15 个二进制（含两个管理器 APK；activate.sh 会把 ASSET_DIR 指到这里）
-#   skill/             给 Agent 看的 SKILL.md
+#   SKILL.md           给 Agent 的执行手册（放包根，一眼能看到）
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -28,7 +28,7 @@ winp() { if command -v winpath >/dev/null 2>&1; then winpath "$1"; else echo "$1
 check_assets || die "资产不全，无法打包（先让 15 个资产就绪）"
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/deploy" "$STAGE/assets" "$STAGE/skill/iqoo-neo5s-temproot"
+mkdir -p "$STAGE/deploy" "$STAGE/assets"
 
 # ---- 脚本 ----
 for f in lib.sh slide.py assets.manifest run-all.sh 00-probe.sh 00-fetch-assets.sh 01-setup.sh 02-stage-a.sh 03-stage-b.sh 04-recover.sh 05-managers.sh; do
@@ -40,8 +40,8 @@ for name in $(asset_names); do
   cp "$ASSET_DIR/$name" "$STAGE/assets/$name"
 done
 
-# ---- skill ----
-cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/skill/iqoo-neo5s-temproot/SKILL.md"
+# ---- skill（放包根第一层，使用者一眼能看到；不再嵌套 skill/ 子目录）----
+cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/SKILL.md"
 
 # ---- 包根 AGENTS.md（给会自动读工作目录 AGENTS.md 的 Agent 一个入口）----
 cp "$ROOT/deploy/package-AGENTS.md" "$STAGE/AGENTS.md"
@@ -81,11 +81,11 @@ KernelSU-Next 与 Vector 两个管理器 APK -> 推送 -> 打靶拿临时 root -
 注入 -> 自检。全程 2~4 分钟，会重启设备 1~3 次。
 
 让 AI Agent 干活（推荐，免安装）：
-    右键 skill\iqoo-neo5s-temproot\SKILL.md →「复制文件路径」→ 粘贴给 Agent，
+    右键包根第一层的 SKILL.md →「复制文件路径」→ 粘贴给 Agent，
     再说一句：按这个 skill 把手机部署好。
-    这个路径本身就指向本包，Agent 会从路径往上三级推出包根（SKILL.md 的 §0.0），
+    SKILL.md 就在包根，Agent 一眼能看到；它按 §0.0 确认包根（= SKILL.md 所在目录）后干活，
     所以包解压到哪个盘、哪一层、路径有没有空格中文都不影响。
-    ※ 不要把 skill 复制到 ~/.dsh/skills/：deploy/ 与 assets/ 是相对包根定位的，一搬走就找不到。
+    ※ 不要把 SKILL.md 复制到 ~/.dsh/skills/：deploy/ 与 assets/ 是相对包根定位的，一搬走就找不到。
 
 常用参数：
     bash activate.sh --retry=1     只试 1 次
@@ -109,9 +109,9 @@ KernelSU-Next 与 Vector 两个管理器 APK -> 推送 -> 打靶拿临时 root -
     - 请只在备用机上跑
 
 给 AI Agent：
-    读 skill/iqoo-neo5s-temproot/SKILL.md（含执行协议与失败矩阵）。
-    如果这个文件是被「复制路径」贴进去的，先按它的 §0.0 从路径推包根并自检，
-    不要复制 skill 目录，也不要自己去别处找 deploy/ 脚本。
+    读包根第一层的 SKILL.md（含执行协议与失败矩阵）。
+    如果这个文件是被「复制路径」贴进去的，先按它的 §0.0 确认包根并自检，
+    不要复制它到技能目录，也不要自己去别处找 deploy/ 脚本。
 EOS
 
 echo "v$VER" > "$STAGE/VERSION"

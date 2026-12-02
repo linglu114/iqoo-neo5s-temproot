@@ -90,11 +90,22 @@ else
   bad "skill 未注明 fixuts 失败非致命，会误导 Agent 重启"
 fi
 
-echo "== 8. 路径即入口：skill 能自己从路径推出包根（免安装、任意解压位置） =="
-if grep -q "从我的路径推出包根" "$SK"; then note "ok  skill 有 §0.0 包根推导"; else bad "skill 缺 §0.0（粘贴路径后 Agent 不知道包根）"; fi
-if grep -q "往上三级" "$SK"; then note "ok  写明了推导规则（往上三级）"; else bad "skill 没写「往上三级」"; fi
+echo "== 8. 路径即入口：SKILL.md 在包根第一层，Agent 一眼能看到（任意解压位置） =="
+if grep -q "0.0 第一步：确认包根" "$SK"; then note "ok  skill 有 §0.0 包根确认"; else bad "skill 缺 §0.0（粘贴路径后 Agent 不知道包根）"; fi
+if grep -q "包根 = 我所在的那个目录" "$SK"; then note "ok  写明包根=SKILL.md 所在目录"; else bad "skill 没写包根推导规则"; fi
+if grep -q "往上三级" "$SK"; then note "ok  兼容仓库布局（往上三级）"; else bad "skill 没写仓库布局回退"; fi
 if grep -q '被复制到' "$SK"; then note "ok  明确禁止复制 skill 目录"; else bad "skill 没禁止复制到 ~/.dsh/skills"; fi
-if grep -q 'ROOT' "$SK" && grep -q 'cd "$ROOT"' "$SK"; then note "ok  命令以 cd \"\$ROOT\" 为前提"; else bad "命令没以包根为前提"; fi
+if grep -q 'cd "$ROOT"' "$SK"; then note "ok  命令以 cd \"\$ROOT\" 为前提"; else bad "命令没以包根为前提"; fi
+if grep -q 'cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/SKILL.md"' "$ROOT/deploy/dev/make-release.sh"; then
+  note "ok  打包把 SKILL.md 放在包根第一层"
+else
+  bad "make-release 没把 SKILL.md 放包根（使用者要在子目录里找）"
+fi
+if grep -q 'mkdir -p "$STAGE/deploy" "$STAGE/assets"' "$ROOT/deploy/dev/make-release.sh" && ! grep -q 'STAGE/skill' "$ROOT/deploy/dev/make-release.sh"; then
+  note "ok  包里不再有 skill/ 嵌套目录"
+else
+  bad "包里还在创建 skill/ 子目录"
+fi
 for f in deploy/package-AGENTS.md; do
   if [ -f "$ROOT/$f" ]; then note "ok  $f（包根 AGENTS.md 的源）"; else bad "$f"; fi
 done
