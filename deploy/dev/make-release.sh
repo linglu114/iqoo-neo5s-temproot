@@ -143,7 +143,7 @@ KernelSU-Next 与 Vector 两个管理器 APK -> 推送 -> 打靶拿临时 root -
     不要复制它到技能目录，也不要自己去别处找 deploy/ 脚本。
 EOS
 
-echo "v$VER" > "$STAGE/VERSION"
+echo "$VER" > "$STAGE/VERSION"
 printf 'built: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" >> "$STAGE/VERSION"
 
 # ---- 打包 ----
