@@ -45,7 +45,7 @@ for f in ne5s.py lib.sh slide.py assets.manifest run-all.sh 00-probe.sh 00-fetch
   cp "$ROOT/deploy/$f" "$STAGE/deploy/$f"
 done
 
-# ---- 资产（15 项，含文本类 post.sh/injector.sh/chk3.sh/ctrl.txt 与两个管理器 APK）----
+# ---- 资产（16 项，含文本类 post.sh/injector.sh/chk3.sh/ctrl.txt 与两个管理器 APK）----
 for name in $(asset_names); do
   cp "$ASSET_DIR/$name" "$STAGE/assets/$name"
 done

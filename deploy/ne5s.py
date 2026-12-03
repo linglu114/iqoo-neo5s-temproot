@@ -56,6 +56,7 @@ ASSETS = [
     ("fixuts_dev.ko", 0, "修复 GhostLock 写坏的 uts.sysname（best-effort）"),
     ("post.sh", 0, "段 A 打靶后的回调脚本"),
     ("injector.sh", 0, "延迟注入器（等 nsdaemon → 起 lspd）"),
+    ("vector_daemon_nomount.sh", 0, "Vector daemon 启动包装（不 mount tmpfs、先 cd 模块目录）"),
     ("chk3.sh", 0, "只读自检（maps 判据）"),
     ("ctrl.txt", 0, "KASLR 正对照符号表（addr width name）"),
     ("ksud", 1, "KernelSU 用户态（首次部署：ksud module install）"),
@@ -402,6 +403,7 @@ def cmd_setup(args):
     sh("chmod 755 %s/perfips %s/pr %s/absmod %s/ksud" % (DEV_TMP, DEV_TMP, DEV_TMP, DEV_TMP))
     sh("chmod 644 %s/post.sh %s/injector.sh %s/chk3.sh %s/ctrl.txt %s/meta-overlayfs.zip %s/zygisknext.zip %s/v21.zip"
        % (DEV_TMP, DEV_TMP, DEV_TMP, DEV_TMP, DEV_TMP, DEV_TMP, DEV_TMP))
+    sh("chmod 644 %s/vector_daemon_nomount.sh" % DEV_TMP)
     hr(); say("校验（设备端大小）")
     for n, _, _ in ASSETS:
         if n in LOCAL_ONLY:
@@ -733,6 +735,8 @@ def cmd_recover(args):
             die("push %s 失败" % name)
     if not push(asset_path("injector.sh"), "%s/injector.sh" % DEV_TMP):
         die("push injector.sh 失败")
+    if not push(asset_path("vector_daemon_nomount.sh"), "%s/vector_daemon_nomount.sh" % DEV_TMP):
+        die("push vector_daemon_nomount.sh 失败")
     say("起 zygiskd（setsid）")
     out = su_out("sh %s/daemon-start.sh" % DEV_TMP)
     print(out)

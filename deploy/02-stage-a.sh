@@ -29,7 +29,7 @@ if [ "${KSU_N:-0}" -gt 0 ] && [ "$FORCE" != "1" ]; then
   die "本 boot 已经打过靶（KSU 在 /proc/modules 里）。一次开机一枪：请先 adb reboot，或 FORCE=1 强制（不推荐）。"
 fi
 
-for n in perfips pr absmod kernelsu_prod.ko fixuts_dev.ko post.sh injector.sh chk3.sh ctrl.txt; do
+for n in perfips pr absmod kernelsu_prod.ko fixuts_dev.ko post.sh injector.sh vector_daemon_nomount.sh chk3.sh ctrl.txt; do
   sz=$(ash "stat -c %s $DEV_TMP/$n 2>/dev/null" | tr -d '\r')
   [ -n "$sz" ] || die "设备上缺 $DEV_TMP/$n —— 先跑 bash deploy/01-setup.sh"
 done

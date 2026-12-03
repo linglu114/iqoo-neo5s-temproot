@@ -46,9 +46,12 @@ echo "su_ok=$SU_OK"
 # ---- [0.0] 禁用会 abort zygote 的第三方 zygisk 模块（必须在 zn 重扫之前）----
 # hma_oss_zygisk 在 specialize 阶段 abort '!(fd != -1)' → zygote64 崩溃循环（实测 2026-12-03 20:26）。
 # disable 文件在 /data，重启后仍生效。
-if [ "$SU_OK" = "1" ] && [ -d /data/adb/modules/hma_oss_zygisk ]; then
-  su -c 'touch /data/adb/modules/hma_oss_zygisk/disable' 2>/dev/null
-  echo "hma_disabled=$(su -c 'ls /data/adb/modules/hma_oss_zygisk/disable 2>/dev/null | wc -l')"
+# ★ 判据不能写在 shell 域：[ -d /data/adb/modules/... ] 在 uid2000 下恒假（模块目录 0700 root），
+#   实测 2026-12-03 20:32 / 20:43 两轮 hma 从没被禁过。整个判断必须塞进 su -c。
+if [ "$SU_OK" = "1" ]; then
+  su -c 'if [ -d /data/adb/modules/hma_oss_zygisk ]; then touch /data/adb/modules/hma_oss_zygisk/disable; fi; ls /data/adb/modules/hma_oss_zygisk/disable 2>/dev/null | wc -l' > /data/local/tmp/.hma 2>/dev/null
+  HMA=$(tr -d '\r\n' < /data/local/tmp/.hma 2>/dev/null)
+  echo "hma_disabled=${HMA:-0}"
 fi
 
 if [ "$SU_OK" = "1" ]; then
@@ -98,12 +101,16 @@ if [ -n "$OLDPID" ]; then
   sleep 2
 fi
 if su -c true >/dev/null 2>&1; then
-  # 重定向必须写在 su 的字符串里：写在外面会由 shell(2000) 打开 root 文件 -> Permission denied（实测 04:17）
-  # 用 unshare -m 起（官方 service.sh 同款），否则 daemon 里的 mount tmpfs /data/resource-cache 会泄漏到全局
-  # unshare -m 只隔离 namespace，但继承的 propagation 仍是 shared → daemon 里的 mount tmpfs 会传播回全局
-  # （实测 20:27 /data/resource-cache 被叠了 2 层 tmpfs，idmap2d 崩）。必须先 make-rprivate。
-  su -c "setsid unshare -m /system/bin/sh -c 'mount --make-rprivate /; exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3 >>/data/local/tmp/lspd_start.log 2>&1'" &
-  echo "lspd_via=su_ksu"
+  # ★ 三处踩坑（2026-12-03 20:5x 全部实测）：
+  #   1) cwd 必须是模块目录：daemon 用相对路径 framework/lspd.dex 加载框架 dex，
+  #      在 / 下启动会 ENOENT（E/VectorFileSystem "Failed to load framework dex"）。
+  #   2) daemon 里 mount tmpfs /data/resource-cache 会泄漏到全局 ns（toybox unshare 不支持
+  #      --propagation，mount --make-rprivate 也不支持）→ idmap2d 遍历 Permission denied →
+  #      SIGABRT → system_server 崩溃循环。改用去掉 mount 的包装脚本，不再靠 umount 抢救。
+  #   3) serial 竞争：lspd 必须先于 system_server specialize 注册 serial（[1.5] 校验）。
+  # 重定向写在 su 字符串里：写在外面会由 shell(2000) 打开 root 文件 -> Permission denied（实测 04:17）
+  su -c "setsid unshare -m /system/bin/sh /data/local/tmp/vector_daemon_nomount.sh --system-server-max-retry=3 >>/data/local/tmp/lspd_start.log 2>&1" &
+  echo "lspd_via=su_ksu_nomount"
 else
   run_root "runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
   echo "lspd_via=runcon_system_server"

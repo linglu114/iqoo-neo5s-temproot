@@ -21,6 +21,7 @@ say "投放设备端脚本"
 a push "$(winpath "$DEPLOY_DIR/dev/daemon-start.sh")" "$DEV_TMP/daemon-start.sh" >/dev/null || die "push daemon-start.sh 失败"
 a push "$(winpath "$DEPLOY_DIR/dev/recover.sh")"      "$DEV_TMP/recover.sh"      >/dev/null || die "push recover.sh 失败"
 a push "$(winpath "$ASSET_DIR/injector.sh")"          "$DEV_TMP/injector.sh"    >/dev/null || die "push injector.sh 失败"
+a push "$(winpath "$ASSET_DIR/vector_daemon_nomount.sh")" "$DEV_TMP/vector_daemon_nomount.sh" >/dev/null || die "push vector_daemon_nomount.sh 失败"
 
 say "起 zygiskd（setsid）"
 asu "sh $DEV_TMP/daemon-start.sh" || die "daemon 起不来（先看 /data/local/tmp/zn_a.log）"
