@@ -227,7 +227,7 @@ python activate.py all --no-managers    # 不装两个管理器 APK
 ```bash
 python activate.py managers    # 安装两个管理器 APK（幂等，已装就跳过；--force 重装）
 python activate.py setup       # 投放 14 个打靶资产并校验大小（幂等；两个 APK 不推送）
-python activate.py stage-a     # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd → injector → kill zygote
+python activate.py stage-a     # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd（**此步返回时还没 kill zygote**；kill 与注入由它分离出去的 injector.sh 在返回后 30–60 s 内完成，判据看 stage-b）
 python activate.py stage-b     # 等 injector 落盘 → 只读判定（自己会等到 240s）
 python activate.py recover     # 独立用途：Vector 失效但 KSU 还在时，不重打靶，重新注入
 python activate.py reset       # 清空 /data/adb 的模块与 ksud（真·全新机器；需当前有 root）
@@ -285,7 +285,9 @@ adb shell 'curl -s -o /dev/null -w "%{http_code}\n" http://www.baidu.com'  # 期
 
 `injector.sh` 把 zn-daemon 从段 A 的 `u:r:system_server:s0` 重启进 `u:r:ksu:s0` 时，**自带最多 3 轮重试**（日志 `zn_start_try=N`、成功行 `zn_after=[pid] domain=u:r:ksu:s0 try=N`）。原因是 Zygisk Next 的自保护：刚被 `kill -9` 的 daemon，新实例第一次启动会重建 `disable`/`.abort_msg` 后静默退出，第二次才成功。看到第一轮失败不要重启整机，等它把 3 轮走完；3 轮全败才看 `/data/local/tmp/zn_a.log`。
 
-### 5.1 直接可复制的取证命令（Git-Bash / MSYS 写法；PowerShell 见本节末）
+### 5.1 取证命令（Git-Bash / MSYS 写法；PowerShell 见本节末）
+
+> 本机是**纯 PowerShell**（没有 Git Bash）就直接跳到本节末的 PowerShell 段：`head`、`2>/dev/null` 在这里会被报错或解析成 `D:\dev\null`。
 
 ```bash
 export MSYS2_ARG_CONV_EXCL='*'
