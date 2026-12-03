@@ -63,7 +63,12 @@ if [ "$SU_OK" = "1" ]; then
     *:ksu:*) echo "zn_already_ksu=1" ;;
     *)
       echo "restarting zn-daemon into ksu domain"
-      su -c 'for p in $(pidof zn-daemon); do kill -9 $p; done; rm -f /data/adb/zygisksu/modules_info; cd /data/adb/modules/zygisksu && setsid sh ./post-fs-data.sh >/data/local/tmp/zn_a.log 2>&1 < /dev/null'
+      # ★ Zygisk Next 的 bootloop 自保护：注入失败会写 /data/adb/zygisksu/.abort_msg（"Last injection failed!"）
+      #   并创建 /data/adb/modules/zygisksu/disable；此后 zygiskd 拒绝启动，表现为 post-fs-data.sh 只吐
+      #   `cp: bad znctx / modules_info`、zn-daemon 根本不起（实测 2026-12-03 21:00 boot#9）。必须清掉再重启。
+      ZNDIS=$(su -c 'ls /data/adb/modules/zygisksu/disable 2>/dev/null | wc -l' | tr -d '\r\n')
+      echo "zn_selfdisable=${ZNDIS:-0}"
+      su -c 'for p in $(pidof zn-daemon); do kill -9 $p; done; rm -f /data/adb/zygisksu/modules_info /data/adb/modules/zygisksu/disable /data/adb/zygisksu/.abort_msg; cd /data/adb/modules/zygisksu && setsid sh ./post-fs-data.sh >/data/local/tmp/zn_a.log 2>&1 < /dev/null'
       sleep 4
       ZN=$(pidof zn-daemon)
       if [ -n "$ZN" ]; then
