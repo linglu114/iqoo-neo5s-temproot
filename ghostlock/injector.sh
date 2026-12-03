@@ -65,12 +65,53 @@ if [ "$SU_OK" = "1" ]; then
   esac
 fi
 
-echo "--- [1] kill zygote64 ---"
+echo "--- [1] 先起 lspd（★ 必须在 system_server specialize 之前把 serial 服务占住）---"
+# 踩坑记录（2026-12-03 20:1x）：原顺序是 kill zygote 之后再起 lspd，结果 system_server
+# specialize 时 getService("serial") 拿不到（真 serial HAL 占着 / lspd 还没注册）→
+# lspd 日志 "Failed to get system server binder via serial ... Aborting injection" →
+# 管理器「系统框架 未注入 / SELinux 策略 未加载」。反过来先起 lspd（实测覆盖 HAL 成功，
+# service list 显示 serial: [org.lsposed.lspd.service.ILSPSystemServerService]），
+# 再 kill zygote64，新 system_server specialize 时就能拿到 Vector 的 IPC binder，
+# 实测立刻变成「框架 2.1 / 系统框架 已注入 / SELinux 策略 已加载」。
+OLDPID=$(pidof lspd)
+if [ -n "$OLDPID" ]; then
+  echo "  kill old lspd [$OLDPID]"
+  run_root 'for p in $(pidof lspd); do kill -9 $p; done'
+  sleep 2
+fi
+if su -c true >/dev/null 2>&1; then
+  # 重定向必须写在 su 的字符串里：写在外面会由 shell(2000) 打开 root 文件 -> Permission denied（实测 04:17）
+  # 用 unshare -m 起（官方 service.sh 同款），否则 daemon 里的 mount tmpfs /data/resource-cache 会泄漏到全局
+  su -c "setsid unshare -m /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3 >>/data/local/tmp/lspd_start.log 2>&1" &
+  echo "lspd_via=su_ksu"
+else
+  run_root "runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
+  echo "lspd_via=runcon_system_server"
+fi
+sleep 3
+echo "lspd_after_start=$(pidof lspd)"
+
+echo "--- [1.5] 等 serial 服务被 lspd 占住 ---"
+i=0
+SERIAL_OK=0
+while [ $i -lt 25 ]; do
+  i=$((i+1))
+  SL=$(run_root 'service list 2>/dev/null' | grep -i 'serial:' | head -1 | tr -d '\r')
+  case "$SL" in
+    *lsp*) echo "serial_ready=$SL"; SERIAL_OK=1; break ;;
+  esac
+  sleep 1
+done
+if [ "$SERIAL_OK" != "1" ]; then
+  echo "WARN: 25s 内 serial 未被 lspd 占住（last=[$SL]），继续尝试注入"
+fi
+
+echo "--- [2] kill zygote64 ---"
 echo "before zygote64=[$(pidof zygote64)]"
 run_root 'for p in $(pidof zygote64); do kill -9 $p; done'
 sleep 5
 
-echo "--- [2] 等 zn-nsdaemon（zygote 重启后由 zn-daemon 拉起）---"
+echo "--- [3] 等 zn-nsdaemon（zygote 重启后由 zn-daemon 拉起）---"
 i=0
 NSN=0
 while [ $i -lt 60 ]; do
@@ -91,30 +132,8 @@ if [ "$NSN" -lt 1 ]; then
   exit 2
 fi
 
-echo "--- [3] 起 lspd（su -c + system_server 域 + 绝对路径）---"
-# 必须先清旧实例：两个 lspd 抢 dex2oat 的 LocalServerSocket -> Address already in use
-# -> Dex2oat wrapper daemon crashed -> 管理器显示「Dex 优化器包装 已崩溃」。
-# 不能 pkill -9 lspd：lspd 的 /proc/pid/comm 是 main（--nice-name 只改 argv 显示名）。
-OLDPID=$(pidof lspd)
-if [ -n "$OLDPID" ]; then
-  echo "  kill old lspd [$OLDPID]"
-  run_root 'for p in $(pidof lspd); do kill -9 $p; done'
-  sleep 2
-fi
-# ★ Enforcing 版：lspd 必须跑在 su 拿到的 ksu 域（rules54 标成 permissive），注入动作与文件访问全放行；
-#   实测（2026-12-03）：按 getenforce 选分支是错的 —— 打靶窗口里 getenforce 一直是 Permissive，
-#   于是 lspd/zygiskd 都留在 system_server 域，翻回 Enforcing 后立刻被拒。判据改为「su 能不能用」。
-#   注入后 Vector 代码在 system_server 域里执行，靠 rules54.c 里补的 execmem 规则。
-if su -c true >/dev/null 2>&1; then
-  # 重定向必须写在 su 的字符串里：写在外面会由 shell(2000) 打开 root 文件 -> Permission denied（实测 04:17）
-  su -c "setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >>/data/local/tmp/lspd_start.log 2>&1" &
-  echo "lspd_via=su_ksu"
-else
-  run_root "runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
-  echo "lspd_via=runcon_system_server"
-fi
-sleep 3
-echo "lspd_after_start=$(pidof lspd)"
+echo "--- [4] lspd 已在 [1] 起好，确认存活 ---"
+echo "lspd_now=$(pidof lspd)"
 
 i=0
 OK=0
@@ -139,7 +158,7 @@ if [ "$OK" -eq 0 ]; then
   echo "INJECT_FAIL ss=$SS so=${SO:-0} libz=${LZ:-0}"
 fi
 
-echo "--- [4] 自检落盘 ---"
+echo "--- [5] 自检落盘 ---"
 sleep 3
 run_root 'sh /data/local/tmp/chk3.sh' > /data/local/tmp/.inj_self 2>&1
 RC=$?
@@ -152,14 +171,14 @@ publish /data/local/tmp/.inj_self
 rm -f /data/local/tmp/.inj_self
 echo "selfcheck_rc=$RC tmp_out=$TMP_OUT bytes=$(wc -c < "$TMP_OUT" 2>/dev/null)"
 
-echo "--- [5] 恢复 Enforcing（关窗铁律：必须排在所有 root 动作之后）---"
+echo "--- [6] 恢复 Enforcing（关窗铁律：必须排在所有 root 动作之后）---"
 CUR_ENF=$(getenforce 2>/dev/null)
 echo "enforce_before_restore=$CUR_ENF"
 if [ "$CUR_ENF" = "Permissive" ]; then
   run_root 'setenforce 1'
   echo "setenforce_rc=$? enforce_after=$(getenforce 2>/dev/null)"
 fi
-echo "--- [6] Enforcing 下复检 ---"
+echo "--- [7] Enforcing 下复检 ---"
 run_root 'sh /data/local/tmp/chk3.sh' > /data/local/tmp/.inj_enf 2>&1
 publish /data/local/tmp/.inj_enf
 rm -f /data/local/tmp/.inj_enf
