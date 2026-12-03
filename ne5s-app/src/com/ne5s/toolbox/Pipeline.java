@@ -207,8 +207,9 @@ public class Pipeline {
                 log("❌ 本 boot 还没打靶（KSU 未加载）：请先点「6. 段 A」");
             } else if (fin.contains("ABORT no_modules")) {
                 log("❌ 模块目录不全：请先点「6. 段 A」（它会自动装模块）");
-            } else if (fin.contains("ABORT no_nsdaemon")) {
-                log("❌ zn-nsdaemon 没起来：看 /data/local/tmp/zn_r.log；可再点一次本按钮");
+            } else if (fin.contains("ABORT no_daemon") || fin.contains("ABORT no_nsdaemon")) {
+                log("❌ zn-daemon 没起来：看 recover.out 的 zn_via/zn_ctx 与 /data/local/tmp/zn_r.log；" +
+                        "确认 getenforce=Enforcing 且 su 可用后重试");
             } else if (fin.contains("killing zygote64")) {
                 log("=== 已发出 kill zygote64（本 App 若退出属正常）。重开后点「7. 段 B」自检 ===");
             } else {

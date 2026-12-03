@@ -50,13 +50,15 @@ ash "cat $DEV_TMP/inject_result.txt"
 
 SO=$(ash "sed -n 's/.*ss_so=\([0-9]*\).*/\1/p' $DEV_TMP/inject_result.txt" | tr -d '\r' | tail -1)
 LZ=$(ash "sed -n 's/.*ss_libz=\([0-9]*\).*/\1/p' $DEV_TMP/inject_result.txt" | tr -d '\r' | tail -1)
-SO=${SO:-0}; LZ=${LZ:-0}
+ENF=$(ash "sed -n 's/.*enforce=\([A-Za-z]*\).*/\1/p' $DEV_TMP/inject_result.txt" | tr -d '\r' | tail -1)
+SO=${SO:-0}; LZ=${LZ:-0}; ENF=${ENF:-unknown}
 hr
-if [ "$SO" -ge 3 ] && [ "$LZ" -ge 3 ]; then
-  say "恢复成功：system_server 已加载 zygisk_vector so（ss_so=$SO ss_libz=$LZ）"
+if [ "$SO" -ge 3 ] && [ "$LZ" -ge 3 ] && [ "$ENF" = "Enforcing" ]; then
+  say "恢复成功：system_server 已加载 zygisk_vector so（ss_so=$SO ss_libz=$LZ enforce=$ENF）"
   say "打开 Vector 管理器确认显示「已激活 2.1 (3073)」"
 else
-  warn "恢复失败：ss_so=$SO ss_libz=$LZ（期望 >=3）"
+  warn "恢复失败：enforce=$ENF ss_so=$SO ss_libz=$LZ（期望 Enforcing 且 ss_so/ss_libz >=3）"
+  [ "$ENF" != "Enforcing" ] && warn "   处理：adb shell su -c 'setenforce 1' 后重跑本脚本（只读判据）"
   warn "再跑一次本脚本；连续两次失败建议整机重启后重跑 02-stage-a.sh"
   exit 1
 fi

@@ -769,12 +769,18 @@ def cmd_recover(args):
     for line in dump.splitlines():
         print("  " + line.rstrip())
     ss_so, ss_libz = parse_num(dump, "ss_so"), parse_num(dump, "ss_libz")
+    m_enf = re.search(r"enforce=([A-Za-z]+)", dump)
+    enf = m_enf.group(1) if m_enf else "unknown"
     hr()
-    if ss_so >= 3 and ss_libz >= 3:
-        say("恢复成功：system_server 已加载 zygisk_vector so（ss_so=%d ss_libz=%d）" % (ss_so, ss_libz))
+    if ss_so >= 3 and ss_libz >= 3 and enf == "Enforcing":
+        say("恢复成功：system_server 已加载 zygisk_vector so（ss_so=%d ss_libz=%d enforce=%s）"
+            % (ss_so, ss_libz, enf))
         say("打开 Vector 管理器确认显示「已激活 2.1 (3073)」")
         return 0
-    warn("恢复失败：ss_so=%d ss_libz=%d（期望 >=3）" % (ss_so, ss_libz))
+    warn("恢复失败：enforce=%s ss_so=%d ss_libz=%d（期望 Enforcing 且 ss_so/ss_libz >=3）"
+         % (enf, ss_so, ss_libz))
+    if enf != "Enforcing":
+        warn("   处理：adb shell su -c 'setenforce 1' 后重跑 recover（只读判据）")
     warn("再跑一次本命令；连续两次失败建议整机重启后重跑 stage-a")
     return 1
 

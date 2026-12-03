@@ -29,7 +29,7 @@ java -cp "$BTW/lib/d8.jar" com.android.tools.r8.D8 --lib "$AJW" --min-api 31 --o
 ls -l build/dex/
 
 echo "=== [3/6] aapt2 link ==="
-"$BTW/aapt2.exe" link -o build/base.apk -I "$AJW" --manifest AndroidManifest.xml -A assets --min-sdk-version 31 --target-sdk-version 36 --version-code 3 --version-name 3.0
+"$BTW/aapt2.exe" link -o build/base.apk -I "$AJW" --manifest AndroidManifest.xml -A assets --min-sdk-version 31 --target-sdk-version 36 --version-code 4 --version-name 3.1
 ls -l build/base.apk
 
 echo "=== [4/6] add classes.dex ==="
