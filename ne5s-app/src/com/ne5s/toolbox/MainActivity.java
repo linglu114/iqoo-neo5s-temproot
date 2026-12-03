@@ -114,6 +114,7 @@ public class MainActivity extends Activity {
             if (!ShizukuExec.ready()) { append("[pipe] Shizuku 未连接：先点 4"); return; }
             confirm("段 A：打靶 → KSU → 模块 → 注入",
                     "会做：打一枪 GhostLock 拿 root → 加载 KSU → 装 3 个模块（幂等）→ 起 zygiskd → 起 lspd → kill zygote64。\n\n" +
+                    "⚠ 开始前会先校验机型/固件/内核/Android 版本（V2154A/PD2154 · PD2154_A_9.9.2 · 5.4.281-qgki-g00caa393cdd5 · SDK 34）；对不上会直接中止，不会打靶。\n\n" +
                     "⚠ 一次开机只能打一枪。如果本 boot 已经打过（KSU 已在 /proc/modules 里），请改用「8. 崩溃后修复」。\n\n" +
                     "⚠ 走到注入阶段会让 zygote 重启一次：屏幕闪一下、本 App 自动退出。\n" +
                     "这是正常流程，不是崩溃；整台手机不会重启（boot_id 不变）。\n\n" +

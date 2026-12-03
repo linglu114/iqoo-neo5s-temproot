@@ -1,7 +1,10 @@
 package com.ne5s.toolbox;
 
 import android.app.Activity;
+import android.os.Build;
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.InputStreamReader;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -65,6 +68,23 @@ public class Pipeline {
             try { new File(act.getExternalFilesDir(null), "pipeline.log").delete(); } catch (Throwable ignored) {}
             log("=== 段 A 开始（打靶 → KSU → 模块 → zygiskd → lspd → 注入）===");
             log("    流程内会让 zygote 重启一次（注入的唯一窗口）：屏幕闪一下、本 App 退出，属正常。");
+
+            // ★ 2026-12-04：段 A 之前先核对系统信息。ctrl.txt 里的符号地址与打靶几何只对
+            //   「V2154A/PD2154 + PD2154_A_9.9.2 + 5.4.281-qgki-g00caa393cdd5」这一套成立，
+            //   换机型/固件/内核继续跑不是打不中就是卡死 —— 对不上直接中止，不提供绕过。
+            List<String> mismatch = sysCheck();
+            if (!mismatch.isEmpty()) {
+                log("❌ 系统信息和本工具不匹配，段 A 不继续执行：");
+                for (String m : mismatch) log("   - " + m);
+                log("   期望：V2154A / PD2154 · PD2154_A_9.9.2 · 5.4.281-qgki-g00caa393cdd5 · Android 14 (SDK 34)");
+                log("   实测：" + Build.MODEL + " / " + Build.DEVICE + " · " + Build.DISPLAY
+                        + " · " + kernelRelease() + " · Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")");
+                log("   本工具只对上表这一套组合验证过，为免卡死已中止；换机请勿继续。");
+                log("=== 段 A 结束（系统信息不匹配，未打靶）===");
+                return;
+            }
+            log("[pre] 系统信息校验通过：" + Build.MODEL + " / " + Build.DEVICE + " · " + Build.DISPLAY + " · " + kernelRelease());
+
             // 先清掉上一次的自检结果，避免段 B 读到旧数据
             File stale = new File(act.getExternalFilesDir(null), "inject_result.txt");
             if (stale.exists() && !stale.delete()) log("[warn] 旧 inject_result.txt 删不掉");
@@ -290,6 +310,53 @@ public class Pipeline {
         } catch (Throwable t) {
             log("FATAL " + t);
         }
+    }
+
+    // ---------- 系统信息校验（2026-12-04）----------
+    // 判据与 PC 端 ne5s.py 保持一致：EXPECT_DEVICE / EXPECT_MODEL / EXPECT_BUILD / EXPECT_KERNEL
+    private static final String EXPECT_MODEL = "V2154A";
+    private static final String EXPECT_DEVICE = "PD2154";
+    private static final String EXPECT_BUILD = "PD2154_A_9.9.2";
+    private static final String EXPECT_KERNEL = "5.4.281-qgki-g00caa393cdd5";
+
+    /** 返回不匹配项；空列表=全部通过。 */
+    private static List<String> sysCheck() {
+        List<String> bad = new ArrayList<>();
+        if (!EXPECT_DEVICE.equals(Build.DEVICE)) {
+            bad.add("ro.product.device 应为 " + EXPECT_DEVICE + "，实际 " + Build.DEVICE);
+        }
+        if (!EXPECT_MODEL.equals(Build.MODEL)) {
+            bad.add("ro.product.model 应为 " + EXPECT_MODEL + "，实际 " + Build.MODEL);
+        }
+        if (!EXPECT_BUILD.equals(Build.DISPLAY)) {
+            bad.add("ro.build.display.id 应为 " + EXPECT_BUILD + "，实际 " + Build.DISPLAY);
+        }
+        String k = kernelRelease();
+        if (!EXPECT_KERNEL.equals(k)) {
+            bad.add("内核应为 " + EXPECT_KERNEL + "，实际 " + (k.isEmpty() ? "(读不到)" : k));
+        }
+        if (Build.VERSION.SDK_INT != 34) bad.add("Android SDK 应为 34，实际 " + Build.VERSION.SDK_INT);
+        if (!"14".equals(Build.VERSION.RELEASE)) {
+            bad.add("Android 版本应为 14，实际 " + Build.VERSION.RELEASE);
+        }
+        return bad;
+    }
+
+    /** 内核 release：优先 os.version，兜底 /system/bin/uname -r。 */
+    private static String kernelRelease() {
+        String v = System.getProperty("os.version");
+        if (v != null && !v.trim().isEmpty()) return v.trim();
+        BufferedReader br = null;
+        try {
+            Process p = new ProcessBuilder("/system/bin/uname", "-r").redirectErrorStream(true).start();
+            br = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            String line = br.readLine();
+            if (line != null) return line.trim();
+        } catch (Throwable ignored) {
+        } finally {
+            if (br != null) try { br.close(); } catch (Throwable ignored) {}
+        }
+        return "";
     }
 
     /** 读 UTF-8 文本（injector 落盘的结果文件） */
