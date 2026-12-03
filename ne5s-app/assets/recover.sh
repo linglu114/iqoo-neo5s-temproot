@@ -12,6 +12,11 @@
 #   旧版无条件 `runcon u:r:system_server:s0` 起 zn-daemon —— Enforcing 下 system_server 域
 #   既读不了 /data/adb，accept 也会被拒（logcat: denied { accept } scontext=system_server），
 #   与段 A 修掉的那个 bug 同源。现在：有 su → 直接继承 ksu 域；拿不到 su 才回退 runcon。
+#
+# ★ Zygisk Next 自保护（2026-12-03 实测）：zn-daemon 刚被 kill -9 时立刻重启，
+#   新实例会判定「上次注入失败」并静默退出（dmesg: abort: ❌ Last injection failed! /
+#   last failure detected, abort!），同时重建 disable + .abort_msg；再起一次即成功。
+#   所以下面用 for try 1..3 重试，并把失败证据（abort_msg / dmesg）打进日志。
 LOG=/data/local/tmp/recover.out
 exec > "$LOG" 2>&1
 cd /data/local/tmp || exit 9
@@ -34,38 +39,50 @@ fi
 # ---- 1) 清旧实例 ----
 # lspd 是 app_process --nice-name=lspd，/proc/<pid>/comm 是 main，所以 pkill lspd 永远杀不到，必须 pidof + kill
 for p in $(pidof lspd 2>/dev/null); do kill -9 "$p" 2>/dev/null && echo "killed lspd $p"; done
-for n in zygiskd zn-daemon zn-nsdaemon; do
+# zygiskd 进程实际是 zn-daemon（二进制内部改名），pidof zygiskd 永远空
+for n in zn-daemon zn-nsdaemon zygiskd; do
   for p in $(pidof "$n" 2>/dev/null); do kill -9 "$p" 2>/dev/null && echo "killed $n $p"; done
 done
-rm -f /data/adb/zygisksu/znctx /data/adb/zygisksu/modules_info
-# Zygisk Next bootloop 自保护：注入失败会写 .abort_msg 并建 disable，之后 post-fs-data.sh 拒绝启动
+i=0
+while [ $i -lt 10 ] && [ "$(ps -A | grep -c '[z]n-daemon')" -gt 0 ]; do i=$((i+1)); sleep 1; done
+# 注意：不再删 znctx / modules_info —— 删它们不是重启的必要条件，反而扰动状态机
+[ -x /data/adb/modules/zygisksu/bin/zygiskd ] && /data/adb/modules/zygisksu/bin/zygiskd exit >/dev/null 2>&1
 rm -f /data/adb/modules/zygisksu/disable /data/adb/zygisksu/.abort_msg
-sleep 2
+sleep 1
 
 # ---- 2) zn-daemon（Enforcing 下必须留在 ksu 域；见文件头注释）----
 ZNCTL=/data/adb/ksu/bin/znctl
 [ -x "$ZNCTL" ] && $ZNCTL exp_hook disable >/dev/null 2>&1
 # hma_oss_zygisk 在 specialize 阶段 abort '!(fd != -1)' → zygote64 崩溃循环（实测 2026-12-03）
 [ -d /data/adb/modules/hma_oss_zygisk ] && touch /data/adb/modules/hma_oss_zygisk/disable
-if su -c true >/dev/null 2>&1; then
-  echo "zn_via=ksu_domain"
-  setsid /system/bin/sh -c 'cd /data/adb/modules/zygisksu && exec sh ./post-fs-data.sh' >/data/local/tmp/zn_r.log 2>&1 < /dev/null &
-else
-  echo "zn_via=runcon_system_server"
-  runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisksu && exec sh ./post-fs-data.sh' >/data/local/tmp/zn_r.log 2>&1 < /dev/null &
-fi
-i=0
-while [ $i -lt 30 ]; do
-  i=$((i+1))
-  if [ -f /data/adb/zygisksu/modules_info ] && [ "$(ps -A | grep -c '[z]n-daemon')" -gt 0 ]; then
-    echo "zygiskd ready after ${i}s"; break
+ZN=0
+for try in 1 2 3; do
+  rm -f /data/adb/modules/zygisksu/disable /data/adb/zygisksu/.abort_msg
+  if [ "$(ps -A | grep -c '[z]n-daemon')" -gt 0 ]; then echo "zn_already_up"; ZN=1; break; fi
+  if su -c true >/dev/null 2>&1; then
+    echo "zn_via=ksu_domain try=$try"
+    setsid /system/bin/sh -c 'cd /data/adb/modules/zygisksu && exec sh ./post-fs-data.sh' >/data/local/tmp/zn_r.log 2>&1 < /dev/null &
+  else
+    echo "zn_via=runcon_system_server try=$try"
+    runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisksu && exec sh ./post-fs-data.sh' >/data/local/tmp/zn_r.log 2>&1 < /dev/null &
   fi
-  sleep 1
+  i=0
+  while [ $i -lt 10 ]; do
+    i=$((i+1))
+    sleep 1
+    ZN=$(ps -A | grep -c '[z]n-daemon')
+    [ "$ZN" -gt 0 ] && break
+  done
+  if [ "$ZN" -gt 0 ]; then echo "zygiskd ready after ${i}s (try $try)"; break; fi
+  echo "zn_start_try$try failed"
 done
 ZN=$(ps -A | grep -c '[z]n-daemon')
 echo "zn_procs=$ZN"
 if [ "$ZN" -lt 1 ]; then
-  echo "ABORT: zn-daemon 没起来（看 /data/local/tmp/zn_r.log）"
+  echo "zn_abort_msg=$(cat /data/adb/zygisksu/.abort_msg 2>/dev/null)"
+  echo "zn_r_log=$(tail -3 /data/local/tmp/zn_r.log 2>/dev/null | tr '\n' '|')"
+  echo "zn_dmesg=$(dmesg 2>/dev/null | grep 'zn-daemon64' | tail -4 | tr '\n' '|')"
+  echo "ABORT: zn-daemon 没起来（看 /data/local/tmp/zn_r.log 与 dmesg）"
   echo "=== RECOVER ABORT no_daemon ==="
   exit 4
 fi

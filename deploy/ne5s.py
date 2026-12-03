@@ -732,21 +732,22 @@ def cmd_recover(args):
     if dev_count("^kernelsu ", "/proc/modules") < 1:
         die("本 boot 没有 kernelsu —— 还没提权，先跑 stage-a")
     say("投放设备端脚本")
-    for rel, name in [("dev/daemon-start.sh", "daemon-start.sh"),
-                      ("dev/recover.sh", "recover.sh")]:
-        src = HERE / rel
-        if not src.is_file():
-            die("缺 %s" % src)
-        if not push(src, "%s/%s" % (DEV_TMP, name)):
-            die("push %s 失败" % name)
+    # 只推 recover.sh：它自己负责停旧实例 + 重建 zn-daemon（ksu 域）。
+    # 旧版这里还先跑一遍 dev/daemon-start.sh，等于「刚起的 zn-daemon 立刻被 recover kill 掉」，
+    # 触发 Zygisk Next 自保护（dmesg: last failure detected, abort!），zn 永远起不来（2026-12-03 实测）。
+    src = HERE / "dev/recover.sh"
+    if not src.is_file():
+        die("缺 %s" % src)
+    if not push(src, "%s/recover.sh" % DEV_TMP):
+        die("push recover.sh 失败")
     if not push(asset_path("injector.sh"), "%s/injector.sh" % DEV_TMP):
         die("push injector.sh 失败")
     if not push(asset_path("vector_daemon_nomount.sh"), "%s/vector_daemon_nomount.sh" % DEV_TMP):
         die("push vector_daemon_nomount.sh 失败")
-    say("起 zygiskd（setsid）")
-    out = su_out("sh %s/daemon-start.sh" % DEV_TMP)
-    print(out)
-    say("起 injector + kill zygote（adb 会掉 20-60s）")
+    say("清旧回执 + 起 recover（内含 zn-daemon 重建；adb 会掉 20-60s）")
+    # recover.sh 里 injector 只在最后写 inject_result.txt；不删旧文件会把上一轮的
+    # ss_so/ss_libz 当成这一轮的成功判据（2026-12-03 实测踩到）。
+    sh("rm -f %s/inject_result.txt" % DEV_TMP)
     su("sh %s/recover.sh" % DEV_TMP)
     wait_adb(180) or die("adb 没回来")
     say("等 injector 落盘（最长 240s）")
@@ -761,6 +762,8 @@ def cmd_recover(args):
         waited += 5
     if size == 0:
         warn("inject_result.txt 没出现，看 %s/injector.out" % DEV_TMP)
+        for line in shell_raw("tail -12 %s/recover.out" % DEV_TMP).splitlines():
+            print("  R| " + line.rstrip())
         for line in shell_raw("tail -30 %s/injector.out" % DEV_TMP).splitlines():
             print("  " + line.rstrip())
         return 1
