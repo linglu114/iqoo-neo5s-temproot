@@ -261,8 +261,20 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 
 段 B 还要求 `inject_result.txt` 里的 `enforce=Enforcing`（`chk3.sh` 每次都打印，`03-stage-b.sh` 与 `ne5s.py` 已当硬判据）。
 
+**Enforcing 生效后还要确认网络没被打断**（v1.0.2 起 ko 内置 `packet`/`netif`/`node`/`peer` 四类放行，正常 boot 不该断网）：
+
+```bash
+adb shell 'ping -c2 -W2 192.168.1.1 | tail -2'   # 期望 0% packet loss
+adb shell 'curl -s -o /dev/null -w "%{http_code}\n" http://223.5.5.5'  # 期望 404
+adb shell 'curl -s -o /dev/null -w "%{http_code}\n" http://www.baidu.com'  # 期望 200
+```
+
+若 ping 100% loss，先 `adb shell su -c 'dmesg | grep -E "tclass=(packet|netif|node|peer)"'`：有拒绝说明用的是**旧 ko**（不含四类放行），重跑段 A 换新 ko；一条拒绝都没有却仍不通，再查 `setenforce 0` 是否立刻恢复（能恢复就是策略问题，按 docs/07 §4.22 排）。
+
 **注入顺序是硬时序，`injector.sh` 已内置，不要手工调换**：先把 lspd 起在 `u:r:ksu:s0` 并占住 `serial` 服务 → 再 `kill zygote64`。
 反了就永远 `Failed to get system server binder via serial, will retry in 1 second...`，Vector 显示「未注入 / SELinux 策略未加载」。
+
+`injector.sh` 把 zn-daemon 从段 A 的 `u:r:system_server:s0` 重启进 `u:r:ksu:s0` 时，**自带最多 3 轮重试**（日志 `zn_start_try=N`、成功行 `zn_after=[pid] domain=u:r:ksu:s0 try=N`）。原因是 Zygisk Next 的自保护：刚被 `kill -9` 的 daemon，新实例第一次启动会重建 `disable`/`.abort_msg` 后静默退出，第二次才成功。看到第一轮失败不要重启整机，等它把 3 轮走完；3 轮全败才看 `/data/local/tmp/zn_a.log`。
 
 ### 5.1 直接可复制的取证命令（Windows/MSYS 必须这样写）
 
@@ -294,12 +306,12 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | `--- [1] fixuts ---` 里 `fixuts_rc=1` / `init_module FAILED: Invalid argument (errno=22)` | **已知非致命**：`fixuts_dev.ko` 由 GhostLock 覆盖层代替，`uname -s` 已是 `Linux` | **不要处理、不要重启**。判据只看 `--- [2] KernelSU ---` 段的 `init_module OK` |
 | `--- [2] KernelSU ---` 里 `init_module FAILED (errno=22)` | undefined 符号没解析全，`kptr_restrict` 不是 0（`resolved from kallsyms: x/174` 会说明） | 看 post 日志 `kptr_restrict=` 那行；`post.sh` 已自动置 0，若仍失败查 `fixuts` 是否占用了模块加载 |
 | `zn_procs=0` 且 `/data/adb/zygisksu/.abort_msg` = `Module files corrupted` | 模块目录残留 KernelSU 的 `update` 待生效标记 | `rm -f /data/adb/modules/*/update`；`post.sh` 已自动清 |
-| `nsdaemon_n=0` | zygiskd 落在非 root 域，或 Zygisk Next 自保护把模块 disable 了（`/data/adb/zygisksu/.abort_msg` + `/data/adb/modules/zygisksu/disable`） | `injector.sh` 段 [0] 已把 zn-daemon 重启进 `u:r:ksu:s0` 并清掉 disable/`.abort_msg`；失败看 `/data/local/tmp/zn_a.log` |
+| `nsdaemon_n=0` | zygiskd 落在非 root 域，或 Zygisk Next 自保护把模块 disable 了（`/data/adb/zygisksu/.abort_msg` + `/data/adb/modules/zygisksu/disable`） | `injector.sh` 段 [0] 已把 zn-daemon 重启进 `u:r:ksu:s0` 并清掉 disable/`.abort_msg`，且**内置 3 轮重试**（自保护导致第一次必失败）；失败看 `/data/local/tmp/zn_a.log` 与 `.abort_msg` 内容 |
 | `zy_so=3` 但 `ss_so=0` | 顺序错：先 kill zygote 再起 lspd，system_server specialize 时 `serial` 还在 serial HAL 手里 | 跑 `bash deploy/04-recover.sh`（先起 lspd 占 serial、再 kill zygote）；仍失败则整机重启重跑段 A |
 | `service list` 里 `serial` 一直是 `android.hardware.ISerialManager`、`ss_so=0` | HAL 在 lspd 之后重新注册，把 `serial` 抢了回去 | 重跑 `04-recover.sh`；只要 specialize 那一刻 `serial` 属于 lspd 就能注入（`injector.sh` 会先 `service list` 确认再 kill zygote） |
 | 每起一次 lspd 就多一层 `/data/resource-cache` tmpfs，`idmap2d` 报 `Permission denied [/data/resource-cache]` → system_server 崩溃循环 | 模块原 `daemon` 脚本的 `mount tmpfs -t tmpfs /data/resource-cache` 在 toybox 下泄漏到全局 mount namespace | 已改用 `vector_daemon_nomount.sh`（不 mount、先 `cd` 模块目录）；手工修：`kill -9 $(pidof lspd)` + `umount -l /data/resource-cache` |
 | lspd 日志 `Failed to load framework dex` / `ENOENT: framework/lspd.dex` | 按相对路径加载 dex，cwd 不是模块目录 | 启动包装必须 `cd /data/adb/modules/zygisk_vector`（`vector_daemon_nomount.sh` 已含） |
-| 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 连带杀掉 daemon/lspd | **不用重新打靶**，`bash deploy/04-recover.sh`，30–90 秒恢复 |
+| 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 连带杀掉 daemon/lspd | **不用重新打靶**，`bash deploy/04-recover.sh`；脚本先清旧 `inject_result.txt`，zn-daemon 最多重试 3 轮，通常 30–90 秒出 `RECOVER DONE`（最坏约 2 分钟）；失败回执是 `=== RECOVER ABORT no_daemon ===`，看 `recover.out`/`zn_r.log` |
 | `lspd` 起重了多个、Vector 显示「Dex 优化器包装 已崩溃」 | 多个 lspd 抢 dex2oat socket | 用 `pidof lspd` 逐个 `kill -9`（**不能用 `pkill lspd`**，comm 是 `main`），再 `04-recover.sh` |
 | `adb install` 停在 `Performing Streamed Install` 数分钟不动，屏幕上是最上层「USB 已连接」+ 后台 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页；`verifier_verify_adb_installs=0` 关不掉 | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」），单次 14s；仍失败就手动点亮屏幕点一下 |
 | `adb devices` 显示 `unauthorized`（脚本会先打印「📱 请在手机上授予 adb 权限」） | 手机的 USB 调试授权弹窗没点 | 让用户拿起手机勾「一律允许使用这台计算机进行调试」→「允许」；没弹窗就拔插线或开关一次「USB 调试」 |
