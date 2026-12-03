@@ -103,17 +103,18 @@ else
 fi
 
 echo "== 8. 路径即入口：SKILL.md 在包根第一层，Agent 一眼能看到（任意解压位置） =="
+# 模式里含 $ / ( ) 等字符时一律用 grep -F：WinuxCmd 的 grep 把 $ 当锚点，裸 -q 会误报 MISSING
 if grep -q "0.0 第一步：确认包根" "$SK"; then note "ok  skill 有 §0.0 包根确认"; else bad "skill 缺 §0.0（粘贴路径后 Agent 不知道包根）"; fi
 if grep -q "包根 = 我所在的那个目录" "$SK"; then note "ok  写明包根=SKILL.md 所在目录"; else bad "skill 没写包根推导规则"; fi
 if grep -q "往上" "$SK" && grep -q "两级" "$SK"; then note "ok  兼容仓库布局（往上两级）"; else bad "skill 没写仓库布局回退"; fi
 if grep -q '被复制到' "$SK"; then note "ok  明确禁止复制 skill 目录"; else bad "skill 没禁止复制到 ~/.dsh/skills"; fi
-if grep -q 'cd "$ROOT"' "$SK"; then note "ok  命令以 cd \"\$ROOT\" 为前提"; else bad "命令没以包根为前提"; fi
-if grep -q 'cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/SKILL.md"' "$ROOT/deploy/dev/make-release.sh"; then
+if grep -Fq 'cd "$ROOT"' "$SK"; then note "ok  命令以 cd \"\$ROOT\" 为前提"; else bad "命令没以包根为前提"; fi
+if grep -Fq 'cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/SKILL.md"' "$ROOT/deploy/dev/make-release.sh"; then
   note "ok  打包把 SKILL.md 放在包根第一层"
 else
   bad "make-release 没把 SKILL.md 放包根（使用者要在子目录里找）"
 fi
-if grep -q 'mkdir -p "$STAGE/deploy" "$STAGE/assets"' "$ROOT/deploy/dev/make-release.sh" && ! grep -q 'STAGE/skill' "$ROOT/deploy/dev/make-release.sh"; then
+if grep -Fq 'mkdir -p "$STAGE/deploy" "$STAGE/assets"' "$ROOT/deploy/dev/make-release.sh" && ! grep -Fq 'STAGE/skill' "$ROOT/deploy/dev/make-release.sh"; then
   note "ok  包里不再有 skill/ 嵌套目录"
 else
   bad "包里还在创建 skill/ 子目录"
@@ -128,7 +129,7 @@ grep -q 'setup_driver_exe' "$ROOT/deploy/dev/fetch-runtime.py" || { echo "[SKILL
 grep -q 'vivo_usb_driver_2022' "$ROOT/deploy/dev/fetch-runtime.py" || { echo "[SKILL_CHECK] fetch-runtime 未落 vivo_usb_driver_2022.exe"; exit 1; }
 grep -q '6013' "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" || { echo "[SKILL_CHECK] SKILL 未写清本机 PID 6013 不在官方 INF 里"; exit 1; }
 grep -q 'def dev_pull' "$ROOT/deploy/ne5s.py" || { echo "[SKILL_CHECK] ne5s.py 缺 dev_pull（中文路径 adb pull 坑）"; exit 1; }
-grep -q 'dev_pull(' "$ROOT/deploy/ne5s.py" || { echo "[SKILL_CHECK] dev_pull 未被使用"; exit 1; }
+grep -Fq 'dev_pull(' "$ROOT/deploy/ne5s.py" || { echo "[SKILL_CHECK] dev_pull 未被使用"; exit 1; }
 echo "== 9. Python 线自洽（包内自带 runtime，目标机零安装） =="
 if grep -q "python activate.py" "$SK"; then note "ok  skill 的主命令是 python activate.py"; else bad "skill 没教 python 线"; fi
 if grep -q "ne5s.py" "$ROOT/deploy/dev/make-release.sh"; then note "ok  打包带上 deploy/ne5s.py"; else bad "make-release 没带 ne5s.py"; fi
