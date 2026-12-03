@@ -140,6 +140,59 @@ void apply_kernelsu_rules(void)
     ksu_allow(db, "zygote", "zygote", "process", "execmem");
     ksu_allow(db, "system_server", "system_server", "process", "execmem");
 
+    /*
+     * Module sepolicy.rule support (Zygisk Next / Vector).
+     *
+     * ksud cannot load /data/adb/modules/<name>/sepolicy.rule on this tree:
+     * kernel/supercall/dispatch.c keeps the 5.4 handle_sepolicy() stub that
+     * returns -EINVAL, so KSU_SET_SEPOLICY always fails with "Invalid
+     * argument" and those rules never reach the live policy. Vector then
+     * reports "SELinux policy not loaded" and its dex2oat wrapper cannot
+     * use the xposed_file branch (the type does not exist).
+     *
+     * Translate the module rules here, inside the same in-place transaction,
+     * so the live policydb matches what the modules expect. Keep this in
+     * sync with /data/adb/modules/zygisk_vector/sepolicy.rule and
+     * /data/adb/modules/zygisksu/sepolicy.rule.
+     */
+
+    /* zygisksu */
+    ksu_allow(db, "zygote", "zygote", "capability", "sys_chroot");
+    ksu_allow(db, "zygote", "nsfs", "file", "open");
+    ksu_allow(db, "zygote", "nsfs", "file", "read");
+    ksu_allow(db, "zygote", "unlabeled", "file", "open");
+    ksu_allow(db, "zygote", "unlabeled", "file", "read");
+    ksu_allow(db, "zygote", "unlabeled", "file", "getattr");
+    ksu_type(db, "unshare_lock_file", "file_type");
+    ksu_allow(db, "zygote", "unshare_lock_file", "file", "read");
+    ksu_allow(db, "zygote", "unshare_lock_file", "file", "write");
+    ksu_allow(db, "zygote", "unshare_lock_file", "file", "lock");
+
+    /* zygisk_vector */
+    ksu_allow(db, "dex2oat", "dex2oat_exec", "file", "execute_no_trans");
+    ksu_allow(db, "dex2oat", "system_linker_exec", "file", "execute_no_trans");
+    ksu_allow(db, "shell", "shell", "dir", "write");
+
+    ksu_type(db, "xposed_file", "file_type");
+    ksu_typeattribute(db, "xposed_file", "mlstrustedobject");
+    ksu_allow(db, "dex2oat", "xposed_file", "file", ALL);
+    ksu_allow(db, "dex2oat", "xposed_file", "dir", ALL);
+    ksu_allow(db, "installd", "xposed_file", "file", ALL);
+    ksu_allow(db, "installd", "xposed_file", "dir", ALL);
+    ksu_allow(db, "isolated_app", "xposed_file", "file", ALL);
+    ksu_allow(db, "isolated_app", "xposed_file", "dir", ALL);
+    ksu_allow(db, "shell", "xposed_file", "file", ALL);
+    ksu_allow(db, "shell", "xposed_file", "dir", ALL);
+
+    ksu_allow(db, "dex2oat", "unlabeled", "file", ALL);
+    ksu_allow(db, "dex2oat", "tmpfs", "file", ALL);
+    ksu_allow(db, "zygote", "dex2oat", "unix_stream_socket", ALL);
+
+    ksu_type(db, "xposed_data", "file_type");
+    ksu_typeattribute(db, "xposed_data", "mlstrustedobject");
+    ksu_allow(db, "domain", "xposed_data", "file", ALL);
+    ksu_allow(db, "domain", "xposed_data", "dir", ALL);
+
     seqno = ++selinux_state.ss->latest_granting;
     write_unlock(&selinux_state.ss->policy_rwlock);
 
