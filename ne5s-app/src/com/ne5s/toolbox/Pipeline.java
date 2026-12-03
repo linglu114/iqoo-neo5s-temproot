@@ -85,6 +85,18 @@ public class Pipeline {
             }
             log("[pre] 系统信息校验通过：" + Build.MODEL + " / " + Build.DEVICE + " · " + Build.DISPLAY + " · " + kernelRelease());
 
+            // ★ 2026-12-04：本 boot 已经加载过 kernelsu 就绝不能再打靶 —— 必须排在采样之前。
+            //   /proc/modules 是比 last_boot_id 更硬的证据（模块只在 init_module 成功后出现）。
+            int ksuLoaded = toInt(sh("grep -c kernelsu /proc/modules"));
+            if (ksuLoaded > 0) {
+                log("❌ 本 boot 已经打过一枪（/proc/modules 有 kernelsu），拒绝再次打靶。");
+                log("   同一 boot 第二次 init_module 会 File exists，且相 0 的 punch 只对首次有效；");
+                log("   继续跑不是卡死就是半截状态。请整机重启（关机再开），boot_id 变了再点段 A。");
+                log("   若要重建注入而不打靶，请用「8. 崩溃后修复」。");
+                log("=== 段 A 结束（本 boot 已加载 KSU，未打靶）===");
+                return;
+            }
+
             // 先清掉上一次的自检结果，避免段 B 读到旧数据
             File stale = new File(act.getExternalFilesDir(null), "inject_result.txt");
             if (stale.exists() && !stale.delete()) log("[warn] 旧 inject_result.txt 删不掉");
@@ -105,7 +117,9 @@ public class Pipeline {
 
             // ★ 一次开机一枪：同一 boot 内第二次打靶必卡死（相 0 的 punch 只对首次有效）。
             // 用 boot_id 做闸门，宁可拒绝也不要让设备卡死。
-            String bootId = sh("cat /proc/sys/kernel/random/boot_id").trim();
+            // ★ 2026-12-04 修：sh() 的返回值末尾带 "\n[rc=N]"，直接 trim 后与文件内容永不相等，
+            //   这道闸门此前从未真正生效过（2026-12-04 02:17 实测第二个枪打进去了）。必须取首行。
+            String bootId = firstLine(sh("cat /proc/sys/kernel/random/boot_id"));
             File bootFile = new File(act.getExternalFilesDir(null), "last_boot_id");
             String lastBoot = "";
             try { lastBoot = readText(bootFile).trim(); } catch (Throwable ignored) {}
@@ -318,6 +332,13 @@ public class Pipeline {
     private static final String EXPECT_DEVICE = "PD2154";
     private static final String EXPECT_BUILD = "PD2154_A_9.9.2";
     private static final String EXPECT_KERNEL = "5.4.281-qgki-g00caa393cdd5";
+
+    /** sh() 的返回值末尾带 "\n[rc=N]"，做相等比较前必须取第一行。 */
+    private static String firstLine(String s) {
+        if (s == null) return "";
+        int i = s.indexOf('\n');
+        return (i < 0 ? s : s.substring(0, i)).trim();
+    }
 
     /** 返回不匹配项；空列表=全部通过。 */
     private static List<String> sysCheck() {
