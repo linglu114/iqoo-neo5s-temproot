@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy/dev/make-release.sh —— 打自包含 Release 包（脚本 + 15 个资产 + 自带 Python/adb）
+# deploy/dev/make-release.sh —— 打自包含 Release 包（脚本 + 16 个资产 + 自带 Python/adb）
 #
 # 产物：deploy/dist/neo5s-temproot-<VER>/            （目录，方便检查）
 #       deploy/dist/neo5s-temproot-<VER>.tar.gz      （Linux/macOS Agent 用）
@@ -12,7 +12,7 @@
 #   README.txt                                  极简说明
 #   VERSION
 #   deploy/                                     ne5s.py + 历史 bash 脚本 + slide.py + manifest
-#   assets/                                     15 个二进制（含两个管理器 APK）
+#   assets/                                     16 个二进制（含两个管理器 APK）
 #   runtime/python/                             自带 Python 3.12.10 embeddable（10.6 MB）
 #   runtime/platform-tools/                     自带 adb（8.9 MB）
 #   runtime/drivers/                            从 vivo 官方驱动包提取的 ADB 驱动（约 5 MB，兜底用）
@@ -30,7 +30,7 @@ STAGE="$DIST/$NAME"
 winp() { if command -v winpath >/dev/null 2>&1; then winpath "$1"; else echo "$1"; fi; }
 
 # ---- 资产必须齐 ----
-check_assets || die "资产不全，无法打包（先让 15 个资产就绪）"
+check_assets || die "资产不全，无法打包（先让 16 个资产就绪）"
 
 # ---- runtime 必须齐（自带 Python / adb）----
 [ -x "$ROOT/deploy/runtime/python/python.exe" ] || die "缺 deploy/runtime/python（先跑 python deploy/dev/fetch-runtime.py）"

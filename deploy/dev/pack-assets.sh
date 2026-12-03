@@ -5,7 +5,7 @@
 #   bash deploy/dev/pack-assets.sh            # 只生成 deploy/assets.manifest
 #   bash deploy/dev/pack-assets.sh --tar      # 另外打包 deploy/dist/neo5s-assets-v0.1.tar.gz
 #
-# 为什么需要它：13 个二进制资产（perfips/pr/absmod/*.ko/ksud/三个 zip）不进 git，
+# 为什么需要它：14 个二进制资产（perfips/pr/absmod/*.ko/ksud/三个 zip）不进 git，
 # 别人 clone 仓库后必须先用 deploy/00-fetch-assets.sh 取回来才能跑 run-all。
 # manifest 记录每项的 sha256 与大小，fetch 脚本用它校验。
 set -euo pipefail

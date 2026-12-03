@@ -309,7 +309,7 @@ def check_assets():
         hr()
         print("二进制资产不进 git（体积 + 授权原因），需要先准备好：")
         print("  方式 A：python deploy/ne5s.py fetch    （从 ASSET_URL_BASE 下载，见 README）")
-        print("  方式 B：把 15 个资产放进 %s" % asset_dir())
+        print("  方式 B：把 16 个资产放进 %s" % asset_dir())
         print("也可以用 ASSET_DIR=<目录> 指向已有的资产目录。")
         hr()
         return False

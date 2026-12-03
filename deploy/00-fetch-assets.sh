@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy/00-fetch-assets.sh —— 取回 13 个二进制资产（git 里只有脚本，二进制不入库）
+# deploy/00-fetch-assets.sh —— 取回 14 个二进制资产（git 里只有脚本，二进制不入库）
 #
 # 三种来源，按优先级：
 #   1) 本地目录：NEO5S_ASSET_SRC=/path/to/assets     最快，从已有机器拷

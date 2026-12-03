@@ -21,7 +21,7 @@
 | 电脑（Release 包） | **什么都不用装**：包内自带 Python 3.12 与 adb（Win10/11 也用系统 inbox 的 ADB 驱动） |
 | 电脑（git 仓库） | Python 3.8+（`python`/`py`/`python3` 任一）；adb 走 `ADB` 环境变量或 PATH，或先跑 `fetch-runtime.py` |
 | 手机 | 开启 USB 调试、连上电脑、`adb devices` 能看到 |
-| 资产 | 15 个文件（见 §3，含两个管理器 APK）：Release 包在 `<包根>/assets/`，仓库在 `ne5s-app/assets/`，脚本自动识别 |
+| 资产 | 16 个文件（见 §3，含两个管理器 APK）：Release 包在 `<包根>/assets/`，仓库在 `ne5s-app/assets/`，脚本自动识别 |
 | 状态 | 任意。**本 boot 已打过靶时脚本会自动重启**（一次开机一枪，不会硬来） |
 
 ```bash
@@ -100,7 +100,7 @@ python activate.py all --no-managers    # 不装两个管理器 APK
 
 **bash 兼容入口**（行为一致，旧脚本仍在）：`bash deploy/run-all.sh [同样的参数]`。
 
-它会依次做：探测 → **预检**（内核版本 / `perf_event_paranoid=-1` / 15 个资产）→ **boot 闸门** → **安装两个管理器 APK** → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
+它会依次做：探测 → **预检**（内核版本 / `perf_event_paranoid=-1` / 16 个资产）→ **boot 闸门** → **安装两个管理器 APK** → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
 
 管理器装不上**不阻塞** root 与注入（只告警）；补装：`python activate.py managers`（已装会跳过，`--force` 重装）。
 
@@ -127,7 +127,7 @@ python activate.py all --no-managers    # 不装两个管理器 APK
 
 ```bash
 python activate.py managers    # 安装两个管理器 APK（幂等；已装就跳过）
-python activate.py setup       # 投放 13 个打靶资产到 /data/local/tmp 并校验大小（两个 APK 不推送）
+python activate.py setup       # 投放 14 个打靶资产到 /data/local/tmp 并校验大小（两个 APK 不推送）
 python activate.py stage-a     # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd → injector → kill zygote
 python activate.py stage-b     # 等 injector 落盘 → 只读判定
 python activate.py recover     # 仅在 Vector 失效但 KSU 还在时用：不重打靶，重新注入
