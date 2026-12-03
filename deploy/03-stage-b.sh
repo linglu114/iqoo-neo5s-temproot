@@ -44,6 +44,7 @@ printf '%s\n' "$dump" | sed 's/^/  /'
 
 # 解析判据（只认 maps 计数：zygisk 模块 so 段数）
 get() { printf '%s\n' "$dump" | sed -n "s/.*$1=\([0-9][0-9]*\).*/\1/p" | head -1; }
+ENF=$(printf '%s\n' "$dump" | sed -n 's/.*enforce=\([A-Za-z]*\).*/\1/p' | head -1)
 SS_SO=$(get ss_so);        SS_SO=${SS_SO:-0}
 SS_LIBZ=$(get ss_libz);    SS_LIBZ=${SS_LIBZ:-0}
 ZY_SO=$(get zy_so);        ZY_SO=${ZY_SO:-0}
@@ -52,7 +53,12 @@ KSU=$(get kernelsu);       KSU=${KSU:-0}
 
 hr
 say "判定"
-echo "  kernelsu=$KSU   zygote64: so=$ZY_SO libz=$ZY_LIBZ   system_server: so=$SS_SO libz=$SS_LIBZ"
+echo "  kernelsu=$KSU  enforce=$ENF   zygote64: so=$ZY_SO libz=$ZY_LIBZ   system_server: so=$SS_SO libz=$SS_LIBZ"
+if [ "$ENF" != "Enforcing" ]; then
+  warn "❌ SELinux 不是 Enforcing（当前 $ENF）⇒ injector 的 [5] 恢复步骤没生效"
+  warn "   处理：adb shell su -c 'setenforce 1' 后重跑本脚本（只读判据）"
+  exit 1
+fi
 if [ "$SS_SO" -ge 3 ] && [ "$SS_LIBZ" -ge 3 ]; then
   say "✅ 成功：zygisk 已注入 zygote，Vector 已注入 system_server"
   say "   去管理器确认：Vector「已激活 2.1 (3073) · API 101」"

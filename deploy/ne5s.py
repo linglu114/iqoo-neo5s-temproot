@@ -702,9 +702,15 @@ def cmd_stage_b(args):
     zy_so = parse_num(dump, "zy_so")
     zy_libz = parse_num(dump, "zy_libz")
     ksu = parse_num(dump, "kernelsu")
+    m_enf = re.search(r"enforce=([A-Za-z]+)", dump)
+    enf = m_enf.group(1) if m_enf else "?"
     hr(); say("判定")
-    print("  kernelsu=%d   zygote64: so=%d libz=%d   system_server: so=%d libz=%d"
-          % (ksu, zy_so, zy_libz, ss_so, ss_libz))
+    print("  kernelsu=%d  enforce=%s   zygote64: so=%d libz=%d   system_server: so=%d libz=%d"
+          % (ksu, enf, zy_so, zy_libz, ss_so, ss_libz))
+    if enf != "Enforcing":
+        warn("FAIL SELinux 不是 Enforcing（当前 %s）⇒ injector 的 [5] 恢复步骤没生效" % enf)
+        warn("   处理：adb shell su -c 'setenforce 1' 后重跑 stage-b（只读判据）")
+        return 1
     if ss_so >= 3 and ss_libz >= 3:
         say("OK 成功：zygisk 已注入 zygote，Vector 已注入 system_server")
         say("   去管理器确认：Vector「已激活 2.1 (3073) · API 101」")
