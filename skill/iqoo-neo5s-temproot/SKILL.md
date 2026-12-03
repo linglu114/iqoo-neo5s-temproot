@@ -132,7 +132,7 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 | `boot_shot` | `no` | `yes` ⇒ 本 boot 已打过靶，先 `adb reboot`（`run-all.sh` 会自动处理） |
 | `perf_event_paranoid` | `-1` | 采样会不足，先确认内核参数 |
 | `kptr_restrict` | 可为空 | 空值属正常，`post.sh` 打靶后会置 0，不用管 |
-| `dev_*` 15 项 | 数字，不是 `MISSING` | 跑 `python activate.py fetch`（Release 包不需要，资产已内置）或 `python activate.py setup` 投放 |
+| `dev_*` 16 项 | 数字，不是 `MISSING` | 跑 `python activate.py fetch`（Release 包不需要，资产已内置）或 `python activate.py setup` 投放 |
 
 `python activate.py`（不带子命令 = all）会把这张表自动检查一遍（内核不符直接退出，不碰设备）。
 **不需要检查**「有没有装 Python / adb / Git」：Release 包自带 `runtime/python` 与 `runtime/platform-tools/adb.exe`，
@@ -142,8 +142,8 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 
 ## 3. 资产（不在 git 里）
 
-需要 15 个文件：`perfips`、`pr`、`absmod`、`kernelsu_prod.ko`、`fixuts_dev.ko`、
-`post.sh`、`injector.sh`、`chk3.sh`、`ctrl.txt`、`ksud`、`meta-overlayfs.zip`、`zygisknext.zip`、`v21.zip`、
+需要 16 个文件：`perfips`、`pr`、`absmod`、`kernelsu_prod.ko`、`fixuts_dev.ko`、
+`post.sh`、`injector.sh`、`chk3.sh`、`vector_daemon_nomount.sh`、`ctrl.txt`、`ksud`、`meta-overlayfs.zip`、`zygisknext.zip`、`v21.zip`、
 `ksu-manager.apk`、`vector-manager.apk`。
 
 最后两个是**管理器 APK**：只在本机用于 `adb install`，**不推送到设备**（`01-setup.sh` 会跳过它们）。
@@ -161,7 +161,7 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 
 缺文件时 setup 会列出缺哪几项并说明来源，**不会静默跳过**。
 
-除了 15 个资产，Release 包还自带 `runtime/`（不进 git）：
+除了 16 个资产，Release 包还自带 `runtime/`（不进 git）：
 
 | 目录 | 内容 | 体积 |
 |---|---|---|
@@ -222,7 +222,7 @@ python activate.py all --no-managers    # 不装两个管理器 APK
 
 ```bash
 python activate.py managers    # 安装两个管理器 APK（幂等，已装就跳过；--force 重装）
-python activate.py setup       # 投放 13 个打靶资产并校验大小（幂等；两个 APK 不推送）
+python activate.py setup       # 投放 14 个打靶资产并校验大小（幂等；两个 APK 不推送）
 python activate.py stage-a     # 采样 → 求 slide → 打靶 → KSU → 装模块 → zygiskd → injector → kill zygote
 python activate.py stage-b     # 等 injector 落盘 → 只读判定（自己会等到 240s）
 python activate.py recover     # 独立用途：Vector 失效但 KSU 还在时，不重打靶，重新注入
@@ -257,7 +257,12 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 判据来源是 `grep -c zygisk_vector/zygisk /proc/<pid>/maps` 与 `grep -c libzygisk /proc/<pid>/maps`。
 **不要**用 `znctl status` 的 `zygote_states`（与注入成败无关）、也**不要**用 `znctl dump-zn`（手工注入路径下恒为 0）。
 
-界面复核（可选）：KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073) · API 101」。
+界面复核（可选）：KernelSU-Next「工作中 · LKM (GKI1) · v3.4.2」；Vector「已激活 2.1 (3073) · API 101」，系统状态页 SELinux 策略「已加载」、系统框架「已注入」。
+
+段 B 还要求 `inject_result.txt` 里的 `enforce=Enforcing`（`chk3.sh` 每次都打印，`03-stage-b.sh` 与 `ne5s.py` 已当硬判据）。
+
+**注入顺序是硬时序，`injector.sh` 已内置，不要手工调换**：先把 lspd 起在 `u:r:ksu:s0` 并占住 `serial` 服务 → 再 `kill zygote64`。
+反了就永远 `Failed to get system server binder via serial, will retry in 1 second...`，Vector 显示「未注入 / SELinux 策略未加载」。
 
 ### 5.1 直接可复制的取证命令（Windows/MSYS 必须这样写）
 
@@ -289,8 +294,11 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 | `--- [1] fixuts ---` 里 `fixuts_rc=1` / `init_module FAILED: Invalid argument (errno=22)` | **已知非致命**：`fixuts_dev.ko` 由 GhostLock 覆盖层代替，`uname -s` 已是 `Linux` | **不要处理、不要重启**。判据只看 `--- [2] KernelSU ---` 段的 `init_module OK` |
 | `--- [2] KernelSU ---` 里 `init_module FAILED (errno=22)` | undefined 符号没解析全，`kptr_restrict` 不是 0（`resolved from kallsyms: x/174` 会说明） | 看 post 日志 `kptr_restrict=` 那行；`post.sh` 已自动置 0，若仍失败查 `fixuts` 是否占用了模块加载 |
 | `zn_procs=0` 且 `/data/adb/zygisksu/.abort_msg` = `Module files corrupted` | 模块目录残留 KernelSU 的 `update` 待生效标记 | `rm -f /data/adb/modules/*/update`；`post.sh` 已自动清 |
-| `nsdaemon_n=0` | zygiskd 落在 `u:r:shell:s0`，无权限 accept zygote | daemon 必须 `runcon u:r:system_server:s0` 起（`post.sh` 已内置） |
-| `zy_so=3` 但 `ss_so=0` | lspd 没抢到 `serial`，system_server 没发生二次重启 | 跑 `bash deploy/04-recover.sh`；仍失败则整机重启重跑段 A |
+| `nsdaemon_n=0` | zygiskd 落在非 root 域，或 Zygisk Next 自保护把模块 disable 了（`/data/adb/zygisksu/.abort_msg` + `/data/adb/modules/zygisksu/disable`） | `injector.sh` 段 [0] 已把 zn-daemon 重启进 `u:r:ksu:s0` 并清掉 disable/`.abort_msg`；失败看 `/data/local/tmp/zn_a.log` |
+| `zy_so=3` 但 `ss_so=0` | 顺序错：先 kill zygote 再起 lspd，system_server specialize 时 `serial` 还在 serial HAL 手里 | 跑 `bash deploy/04-recover.sh`（先起 lspd 占 serial、再 kill zygote）；仍失败则整机重启重跑段 A |
+| `service list` 里 `serial` 一直是 `android.hardware.ISerialManager`、`ss_so=0` | HAL 在 lspd 之后重新注册，把 `serial` 抢了回去 | 重跑 `04-recover.sh`；只要 specialize 那一刻 `serial` 属于 lspd 就能注入（`injector.sh` 会先 `service list` 确认再 kill zygote） |
+| 每起一次 lspd 就多一层 `/data/resource-cache` tmpfs，`idmap2d` 报 `Permission denied [/data/resource-cache]` → system_server 崩溃循环 | 模块原 `daemon` 脚本的 `mount tmpfs -t tmpfs /data/resource-cache` 在 toybox 下泄漏到全局 mount namespace | 已改用 `vector_daemon_nomount.sh`（不 mount、先 `cd` 模块目录）；手工修：`kill -9 $(pidof lspd)` + `umount -l /data/resource-cache` |
+| lspd 日志 `Failed to load framework dex` / `ENOENT: framework/lspd.dex` | 按相对路径加载 dex，cwd 不是模块目录 | 启动包装必须 `cd /data/adb/modules/zygisk_vector`（`vector_daemon_nomount.sh` 已含） |
 | 用了一阵后 Vector 突然失效（`ss_so=0 zy_so=0`，daemon/lspd 都没了，但 `kernelsu=1`） | system_server 崩溃 → zygote 重启 → processgroup 连带杀掉 daemon/lspd | **不用重新打靶**，`bash deploy/04-recover.sh`，30–90 秒恢复 |
 | `lspd` 起重了多个、Vector 显示「Dex 优化器包装 已崩溃」 | 多个 lspd 抢 dex2oat socket | 用 `pidof lspd` 逐个 `kill -9`（**不能用 `pkill lspd`**，comm 是 `main`），再 `04-recover.sh` |
 | `adb install` 停在 `Performing Streamed Install` 数分钟不动，屏幕上是最上层「USB 已连接」+ 后台 vivo「应用安装 · 继续安装」 | vivo 对第三方 APK 强制确认页；`verifier_verify_adb_installs=0` 关不掉 | `05-managers.sh` 已自动点「取消」与「继续安装」（日志有「已点「继续安装」」），单次 14s；仍失败就手动点亮屏幕点一下 |
