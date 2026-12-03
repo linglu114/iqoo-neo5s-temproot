@@ -97,6 +97,7 @@ ls "$ROOT/deploy/ne5s.py" "$ROOT/activate.py" | head
 8. **本机工具环境是缺件 MSYS**：没有 `tee` / `chmod` / `sha256sum` / `paste` / `cygpath` / `which` / `stat`（用 `command -v` 代替 `which`）。
    重定向一律 `> log 2>&1`（不要 `| tee`，会让整条命令在启动前就失败）。
 9. **取证命令必须带 `MSYS2_ARG_CONV_EXCL='*'`**：否则 adb 的 `/data/local/tmp/...` 会被改写成 Windows 路径。
+   这条只对 Git-Bash / MSYS 成立；**纯 PowerShell 7 没有 MSYS 路径改写**，直接用包内 `runtime\platform-tools\adb.exe` 即可，不要 export 这个变量（§5.1 末尾给了 PowerShell 写法）。
    §5 已给三条可直接复制的命令。
 
 ---
@@ -217,7 +218,7 @@ python activate.py all --no-managers    # 不装两个管理器 APK
 
 执行顺序：探测 → 预检 → **boot 闸门**（本 boot 已打靶则自动重启）→ 安装两个管理器 APK → 投放资产 → 段 A → 等 adb 恢复 → 段 B。
 管理器装不上**不阻塞** root 与注入（只告警）；要单独补装：`python activate.py managers`。
-失败自动 `reboot` 重试。每轮日志在 `deploy/.work/run_<时间戳>/`（每个步骤一个独立文件）。
+失败自动 `reboot` 重试。`activate.py all` 的每轮日志在 `deploy/.work/run_<时间戳>/`（每个步骤一个独立文件）；**§4.2 那种分步执行不建 run 目录**，输出只在控制台，`deploy/.work/` 下只有采样文件 `ips.txt` / `sample.txt`。
 
 正常耗时：**2–4 分钟**（含必要时的自动重启；2026-12-02 干净设备实测 2m21s）。第一次跑最慢，模块装完后续更快。
 
@@ -234,7 +235,7 @@ python activate.py reset       # 清空 /data/adb 的模块与 ksud（真·全�
 
 bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03-stage-b.sh`、`04-recover.sh`、`dev/reset-clean.sh`。
 
-**段 A 期间手机会软重启、adb 掉线 30–60 秒——这是设计行为，不要重试、不要拔线。**
+**段 A 期间手机可能软重启、adb 掉线 30–60 秒**（只在触发 boot 闸门 / SLA 安全闸而自动重启时发生；2026-12-04 干净设备实测整段 57 s 没掉线）。掉了是设计行为，不要重试、不要拔线；**没掉线不等于失败**，继续按判据看 `READY_FOR_B=1`。
 
 > 日志里出现 `injector 进程数=0` 是 `ps -A` 只显示进程名（不显示参数）造成的假象，**不代表 injector 没起来**；成败只看段 B 的 `inject_result.txt` 和 `INJECT_OK`，不要据此手工重跑 injector（会二次 kill zygote）。
 
@@ -269,7 +270,9 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 **Enforcing 生效后还要确认网络没被打断**（v1.0.2 起 ko 内置 `packet`/`netif`/`node`/`peer` 四类放行，正常 boot 不该断网）：
 
 ```bash
-GW=$(adb shell 'ip route | awk "/^default/{print $3; exit}"' | tr -d '\r')
+# Android 策略路由把 default 放在 table 1024，main 表里没有 default —— 只查 `ip route` 会取到空值
+GW=$(adb shell 'ip route show table all 2>/dev/null | awk "/default via/{print $3; exit}"' | tr -d '\r')
+[ -n "$GW" ] || echo 'WARN 网关没取到，用 192.168.1.1 兜底'
 adb shell "ping -c2 -W2 ${GW:-192.168.1.1} | tail -2"   # 期望 0% packet loss（网关从设备路由取，别写死）
 adb shell 'curl -s -o /dev/null -w "%{http_code}\n" http://223.5.5.5'  # 期望 404
 adb shell 'curl -s -o /dev/null -w "%{http_code}\n" http://www.baidu.com'  # 期望 200
@@ -282,7 +285,7 @@ adb shell 'curl -s -o /dev/null -w "%{http_code}\n" http://www.baidu.com'  # 期
 
 `injector.sh` 把 zn-daemon 从段 A 的 `u:r:system_server:s0` 重启进 `u:r:ksu:s0` 时，**自带最多 3 轮重试**（日志 `zn_start_try=N`、成功行 `zn_after=[pid] domain=u:r:ksu:s0 try=N`）。原因是 Zygisk Next 的自保护：刚被 `kill -9` 的 daemon，新实例第一次启动会重建 `disable`/`.abort_msg` 后静默退出，第二次才成功。看到第一轮失败不要重启整机，等它把 3 轮走完；3 轮全败才看 `/data/local/tmp/zn_a.log`。
 
-### 5.1 直接可复制的取证命令（Windows/MSYS 必须这样写）
+### 5.1 直接可复制的取证命令（Git-Bash / MSYS 写法；PowerShell 见本节末）
 
 ```bash
 export MSYS2_ARG_CONV_EXCL='*'
@@ -301,6 +304,15 @@ adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.t
 
 不要写成 `adb shell cat /data/local/tmp/x` —— MSYS 会把 `/data/...` 改写成 Windows 路径；
 要么像上面那样整段单引号包住，要么先 `export MSYS2_ARG_CONV_EXCL='*'`。
+
+**纯 PowerShell 7（Windows 默认环境，没有 Git Bash）**——不需要 `MSYS2_ARG_CONV_EXCL`，用包内 adb，引号照抄：
+
+```powershell
+$ADB = ".\runtime\platform-tools\adb.exe"
+& $ADB shell 'grep -i kernelsu /proc/modules'
+& $ADB shell 'grep -E "init_module OK|READY_FOR_B|POST-A DONE" /data/local/tmp/post_prod2.out'
+& $ADB shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.txt'
+```
 
 ---
 

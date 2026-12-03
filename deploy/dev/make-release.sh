@@ -52,7 +52,7 @@ done
 
 # ---- 自带运行时：Python + adb + 驱动兜底 ----
 cp -r "$ROOT/deploy/runtime" "$STAGE/runtime"
-rm -f "$STAGE/runtime/py.zip"
+rm -f "$STAGE/runtime/py.zip" "$STAGE/runtime/t1.zip"   # 只留解包后的 python/，临时压缩包不进发行包
 
 # ---- skill（放包根第一层，使用者一眼能看到；不再嵌套 skill/ 子目录）----
 cp "$ROOT/skill/iqoo-neo5s-temproot/SKILL.md" "$STAGE/SKILL.md"

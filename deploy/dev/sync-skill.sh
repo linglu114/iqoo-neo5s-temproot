@@ -9,10 +9,8 @@ DST="${DSH_SKILL_DIR:-$HOME/.dsh/skills/iqoo-neo5s-temproot}"
 mkdir -p "$DST"
 cp "$SRC" "$DST/SKILL.md"
 echo "SYNC -> $DST/SKILL.md"
-python - "$SRC" "$DST/SKILL.md" <<'PY'
-import hashlib, sys
-for p in sys.argv[1:]:
-    d = open(p, 'rb').read()
-    print("%s  %d B  %s" % (hashlib.sha256(d).hexdigest(), len(d), p))
-PY
+# 注意：Windows 版 python 不认 MSYS 的 /d/... 路径，必须 cd 进目录用相对名
+HASH='import hashlib,sys;d=open("SKILL.md","rb").read();print("%s  %d B  %s" % (hashlib.sha256(d).hexdigest(), len(d), sys.argv[1]))'
+( cd "$ROOT/skill/iqoo-neo5s-temproot" && python -c "$HASH" repo )
+( cd "$DST" && python -c "$HASH" installed )
 echo "SYNC_OK"
