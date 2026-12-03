@@ -146,5 +146,13 @@ if grep -q '三条铁律' "$PM" 2>/dev/null; then note "ok  project-map 写了�
 if grep -q '不可信' "$PM" 2>/dev/null; then note "ok  project-map 标了不可信输出"; else bad "project-map 缺不可信清单"; fi
 if grep -q 'neo5s-project-map' "$ROOT/deploy/dev/make-release.sh"; then bad "project-map 不该进 Release 包"; else note "ok  project-map 不进 Release 包"; fi
 
+echo "== 11. 已安装 skill 副本是否新鲜（DSH skill 工具读 ~/.dsh/skills） =="
+INST="$HOME/.dsh/skills/iqoo-neo5s-temproot/SKILL.md"
+if [ -f "$INST" ]; then
+  if grep -Fq 'GW=$(adb shell' "$INST"; then note "ok  已安装副本含 v1.0.2 网络判据"; else bad "已安装副本过期（缺 v1.0.2 网络判据）：跑 bash deploy/dev/sync-skill.sh"; fi
+else
+  note "skip 本机没装 ~/.dsh/skills 副本"
+fi
+
 echo
 if [ "$fail" = "0" ]; then echo "SKILL_CHECK_OK"; exit 0; else echo "SKILL_CHECK_FAILED"; exit 1; fi

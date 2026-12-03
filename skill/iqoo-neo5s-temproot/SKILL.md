@@ -54,7 +54,8 @@ neo5s-temproot-v0.1/
 所以：**如果我是被「复制文件路径」贴进来的，包根 = 我所在的那个目录**，不用做任何路径运算。
 （开发仓库里的副本在 `<仓库>/skill/iqoo-neo5s-temproot/SKILL.md`，那时包根 = 我的目录再往上**两级**。）
 
-两种布局用同一个判据认出来——**包根一定同时有 `deploy/ne5s.py`、`activate.py` 和 `assets/`（或 `ne5s-app/assets/`）**：
+两种布局用同一个判据认出来——**包根一定同时有 `deploy/ne5s.py`、`activate.py` 和 `assets/`（或 `ne5s-app/assets/`）**。
+注意 `activate.cmd` **不是**判据：只有 Release 包根才有它，仓库布局根目录没有（在 `deploy/` 下）：
 
 ```bash
 # SKILL 换成你的实际路径；路径含空格/中文/括号必须整体加引号
@@ -64,10 +65,11 @@ ROOT="$(cd "$(dirname "$SKILL")" && pwd)"          # 先假设我就在包根
 if [ ! -f "$ROOT/deploy/ne5s.py" ]; then            # 不在，就当仓库布局：我的目录再往上两级
   ROOT="$(cd "$ROOT/../.." && pwd)"
 fi
-ls "$ROOT/deploy/ne5s.py" "$ROOT/activate.py" "$ROOT/activate.cmd" | head
+ls "$ROOT/deploy/ne5s.py" "$ROOT/activate.py" | head
+[ -d "$ROOT/assets" ] || [ -d "$ROOT/ne5s-app/assets" ] || echo "NO_ASSETS"
 ```
 
-三样都在 ⇒ 后面所有 `bash deploy/...` 都先 `cd "$ROOT"` 再执行。
+两个文件 + 一个 assets 目录都在 ⇒ 后面所有 `bash deploy/...` 都先 `cd "$ROOT"` 再执行。
 缺任何一样 ⇒ 说明路径不对（或包没解压完整），停下来问用户，不要自己去别处找脚本。
 
 补充规则：
@@ -92,7 +94,7 @@ ls "$ROOT/deploy/ne5s.py" "$ROOT/activate.py" "$ROOT/activate.cmd" | head
 5. **真卡死立即停手**（§7）：脚本会等 180s，等不到就明确报「请长按电源 10 秒」，此时不要继续发 adb 命令。
 6. **完成后必须贴证据**：`/proc/modules` 有 kernelsu、`ss_so>=3`、`ss_libz>=3` 三行实际输出，而不是「应该成功了」。
 7. **一次开机一枪**：同一 boot 内绝不第二次打靶（会内核 hang，只能长按电源）。
-8. **本机工具环境是缺件 MSYS**：没有 `tee` / `chmod` / `sha256sum` / `paste` / `cygpath`。
+8. **本机工具环境是缺件 MSYS**：没有 `tee` / `chmod` / `sha256sum` / `paste` / `cygpath` / `which` / `stat`（用 `command -v` 代替 `which`）。
    重定向一律 `> log 2>&1`（不要 `| tee`，会让整条命令在启动前就失败）。
 9. **取证命令必须带 `MSYS2_ARG_CONV_EXCL='*'`**：否则 adb 的 `/data/local/tmp/...` 会被改写成 Windows 路径。
    §5 已给三条可直接复制的命令。
@@ -132,7 +134,8 @@ python activate.py probe    # 没有系统 python 就用 ./runtime/python/python
 | `boot_shot` | `no` | `yes` ⇒ 本 boot 已打过靶，先 `adb reboot`（`run-all.sh` 会自动处理） |
 | `perf_event_paranoid` | `-1` | 采样会不足，先确认内核参数 |
 | `kptr_restrict` | 可为空 | 空值属正常，`post.sh` 打靶后会置 0，不用管 |
-| `dev_*` 16 项 | 数字，不是 `MISSING` | 跑 `python activate.py fetch`（Release 包不需要，资产已内置）或 `python activate.py setup` 投放 |
+| `dev_*` 14 项打靶资产 | 数字，不是 `MISSING` | 跑 `python activate.py fetch`（Release 包不需要，资产已内置）或 `python activate.py setup` 投放 |
+| `dev_ksu-manager.apk` / `dev_vector-manager.apk` | **恒为 `MISSING` 属正常** | 这两个 APK 只在 `managers` 步骤本地安装、从不推送，不要为此停下 |
 
 `python activate.py`（不带子命令 = all）会把这张表自动检查一遍（内核不符直接退出，不碰设备）。
 **不需要检查**「有没有装 Python / adb / Git」：Release 包自带 `runtime/python` 与 `runtime/platform-tools/adb.exe`，
@@ -233,6 +236,8 @@ bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03
 
 **段 A 期间手机会软重启、adb 掉线 30–60 秒——这是设计行为，不要重试、不要拔线。**
 
+> 日志里出现 `injector 进程数=0` 是 `ps -A` 只显示进程名（不显示参数）造成的假象，**不代表 injector 没起来**；成败只看段 B 的 `inject_result.txt` 和 `INJECT_OK`，不要据此手工重跑 injector（会二次 kill zygote）。
+
 ---
 
 ## 5. 成功判据（缺一不可）
@@ -241,7 +246,7 @@ bash 等价物：`deploy/05-managers.sh`、`01-setup.sh`、`02-stage-a.sh`、`03
 
 ```
 init_module OK
-kernelsu 438272 0 - Live 0x... (O)
+kernelsu <size> 0 - Live 0x... (O)    # size 随 ko 版本变化，v1.0.x 实测 454656；不要照抄旧值
 zygiskd ready after 2s
 zn-daemon detached after 1s (pid=... ppid=1)
 READY_FOR_B=1
@@ -264,7 +269,8 @@ ss_so=3 ss_libz=3 zy_so=3 zy_libz=3
 **Enforcing 生效后还要确认网络没被打断**（v1.0.2 起 ko 内置 `packet`/`netif`/`node`/`peer` 四类放行，正常 boot 不该断网）：
 
 ```bash
-adb shell 'ping -c2 -W2 192.168.1.1 | tail -2'   # 期望 0% packet loss
+GW=$(adb shell 'ip route | awk "/^default/{print $3; exit}"' | tr -d '\r')
+adb shell "ping -c2 -W2 ${GW:-192.168.1.1} | tail -2"   # 期望 0% packet loss（网关从设备路由取，别写死）
 adb shell 'curl -s -o /dev/null -w "%{http_code}\n" http://223.5.5.5'  # 期望 404
 adb shell 'curl -s -o /dev/null -w "%{http_code}\n" http://www.baidu.com'  # 期望 200
 ```
@@ -285,8 +291,9 @@ ADB=adb                          # PATH 里没有 adb 就用包内自带：runti
 # 1) 内核模块是否加载
 adb shell 'grep -i kernelsu /proc/modules'
 
-# 2) 段 A 是否走完（三行都要有）
+# 2) 段 A 关键行（下面 3 条 + §5 还要求的 zygiskd/zn-daemon 两条）
 adb shell 'grep -E "init_module OK|READY_FOR_B|POST-A DONE" /data/local/tmp/post_prod2.out'
+adb shell 'grep -E "zygiskd ready|zn-daemon detached" /data/local/tmp/post_prod2.out'
 
 # 3) 段 B 四判据（四个数字都必须 >= 3）
 adb shell 'grep -E "ss_so|ss_libz|zy_so|zy_libz" /data/local/tmp/inject_result.txt'

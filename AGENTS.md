@@ -72,6 +72,7 @@
 - 每次打靶的日志保留在 `ghostlock/_archive/run_*.log`（本机存档，不入库），**日志是本项目最重要的证据**，不要删、不要覆盖。
 - 二进制产物（`*.ko`、`build/*`、`ota/*`、`*.apk`、`refs/`）进 `.gitignore`，**构建方法必须写进 docs**，保证可重建。
 - 文档与代码同步：改了核心机制就更新 `docs/` 对应章节，并在 README 的状态表里改状态。
+- skill 手册同步：改了 `skill/iqoo-neo5s-temproot/SKILL.md` 后跑 `bash deploy/dev/sync-skill.sh`（DSH 的 `skill` 工具读 `~/.dsh/skills/` 副本，不同步 Agent 拿到的就是旧手册）。
 
 ---
 
