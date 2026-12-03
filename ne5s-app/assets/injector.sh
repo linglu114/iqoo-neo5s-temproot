@@ -42,6 +42,15 @@ run_root() {
 SU_OK=0
 su -c true >/dev/null 2>&1 && SU_OK=1
 echo "su_ok=$SU_OK"
+
+# ---- [0.0] 禁用会 abort zygote 的第三方 zygisk 模块（必须在 zn 重扫之前）----
+# hma_oss_zygisk 在 specialize 阶段 abort '!(fd != -1)' → zygote64 崩溃循环（实测 2026-12-03 20:26）。
+# disable 文件在 /data，重启后仍生效。
+if [ "$SU_OK" = "1" ] && [ -d /data/adb/modules/hma_oss_zygisk ]; then
+  su -c 'touch /data/adb/modules/hma_oss_zygisk/disable' 2>/dev/null
+  echo "hma_disabled=$(su -c 'ls /data/adb/modules/hma_oss_zygisk/disable 2>/dev/null | wc -l')"
+fi
+
 if [ "$SU_OK" = "1" ]; then
   ZN=$(pidof zn-daemon)
   ZNCTX=
@@ -61,6 +70,15 @@ if [ "$SU_OK" = "1" ]; then
         echo "ABORT: zn-daemon 重启后没起来（看 /data/local/tmp/zn_a.log）"
         exit 3
       fi
+      # Zygisk Next 1.5.3 用抽象 socket @zn_zygote_<rand>，没有 /dev/socket/zygiskd
+      i=0
+      ZNSOCK=0
+      while [ $i -lt 20 ]; do
+        i=$((i+1))
+        grep -aq 'zn_zygote_' /proc/net/unix 2>/dev/null && { echo "zn_socket_ready_after=${i}s"; ZNSOCK=1; break; }
+        sleep 1
+      done
+      [ "$ZNSOCK" = "1" ] || echo "WARN: 20s 内没看到 zn abstract socket"
       ;;
   esac
 fi
@@ -82,7 +100,9 @@ fi
 if su -c true >/dev/null 2>&1; then
   # 重定向必须写在 su 的字符串里：写在外面会由 shell(2000) 打开 root 文件 -> Permission denied（实测 04:17）
   # 用 unshare -m 起（官方 service.sh 同款），否则 daemon 里的 mount tmpfs /data/resource-cache 会泄漏到全局
-  su -c "setsid unshare -m /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3 >>/data/local/tmp/lspd_start.log 2>&1" &
+  # unshare -m 只隔离 namespace，但继承的 propagation 仍是 shared → daemon 里的 mount tmpfs 会传播回全局
+  # （实测 20:27 /data/resource-cache 被叠了 2 层 tmpfs，idmap2d 崩）。必须先 make-rprivate。
+  su -c "setsid unshare -m /system/bin/sh -c 'mount --make-rprivate /; exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3 >>/data/local/tmp/lspd_start.log 2>&1'" &
   echo "lspd_via=su_ksu"
 else
   run_root "runcon u:r:system_server:s0 setsid /system/bin/sh -c 'cd /data/adb/modules/zygisk_vector && exec /data/adb/modules/zygisk_vector/daemon --system-server-max-retry=3' >/data/local/tmp/lspd_start.log 2>&1 &"
@@ -107,7 +127,13 @@ if [ "$SERIAL_OK" != "1" ]; then
 fi
 
 echo "--- [2] kill zygote64 ---"
+# 崩过一次时 zygote64 可能为空（实测 boot6 before zygote64=[]，kill 空操作）→ 先等它出现
+i=0
+while [ $i -lt 20 ] && [ -z "$(pidof zygote64)" ]; do
+  i=$((i+1)); echo "  waiting zygote64... ${i}s"; sleep 1
+done
 echo "before zygote64=[$(pidof zygote64)]"
+if [ -z "$(pidof zygote64)" ]; then echo "WARN: zygote64 20s 内未出现"; fi
 run_root 'for p in $(pidof zygote64); do kill -9 $p; done'
 sleep 5
 
