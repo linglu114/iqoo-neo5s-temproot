@@ -110,6 +110,11 @@ else
 fi
 sleep 3
 echo "lspd_after_start=$(pidof lspd)"
+# ★ daemon 里的 mount tmpfs /data/resource-cache 会传播到全局 ns（toybox unshare 不支持 --propagation，
+# 上面的 make-rprivate 无效）→ idmap2d 遍历报 Permission denied → system_server 崩溃循环
+# （实测 2026-12-03 20:37 连崩 3 次）。起完立刻 lazy 卸载，把真实目录恢复回来。
+run_root 'umount -l /data/resource-cache 2>/dev/null'
+echo "resource_cache_mounts=$(run_root 'mount | grep -c resource-cache')"
 
 echo "--- [1.5] 等 serial 服务被 lspd 占住 ---"
 i=0
