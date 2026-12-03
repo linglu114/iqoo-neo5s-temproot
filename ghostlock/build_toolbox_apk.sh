@@ -10,9 +10,9 @@ AH="${AH//\\//}"
 BTW="${BTW:-$AH/build-tools/36.0.0}"
 AJW="${AJW:-$AH/platforms/android-36/android.jar}"
 # cwd 已切到 ne5s-app；Windows 版 javac/d8 不认 /d/... 形式，改用相对路径
-# 版本号：默认 4/3.1，可用 --version-code 5 --version-name 3.2 或 VCODE/VNAME 环境变量覆盖
-VCODE="${VCODE:-4}"
-VNAME="${VNAME:-3.1}"
+# 版本号：默认 6/3.3，可用 --version-code N --version-name X 或 VCODE/VNAME 环境变量覆盖
+VCODE="${VCODE:-6}"
+VNAME="${VNAME:-3.3}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --version-code) VCODE="$2"; shift 2 ;;
