@@ -193,6 +193,77 @@ void apply_kernelsu_rules(void)
     ksu_allow(db, "domain", "xposed_data", "file", ALL);
     ksu_allow(db, "domain", "xposed_data", "dir", ALL);
 
+    /*
+     * Network: keep stock effective access for packet/netif/node checks.
+     *
+     * On this device the secmark (packet) and peer-label (netif/node) hooks
+     * can be active while the outgoing skb carries no secmark label, so the
+     * target context is u:object_r:unlabeled:s0. The stock CIL has no
+     * "(allow ... (packet ...))" rule for that pair, therefore once SELinux
+     * flips to enforcing every packet is dropped with
+     * NF_DROP_ERR(-ECONNREFUSED): WiFi associates and gets an address inside
+     * the permissive punch window, then the network dies at setenforce 1.
+     * Observed denials (permissive=0 while enforcing):
+     *   { send }   comm="Dns_101_10005" scontext=u:r:netd:s0
+     *              tcontext=u:object_r:unlabeled:s0 tclass=packet
+     *   { egress } / { ingress } tclass=netif
+     *   { sendto } tclass=node
+     * Grant them instead of blackholing traffic.
+     */
+    ksu_allow(db, "domain", "unlabeled", "packet", "send");
+    ksu_allow(db, "domain", "unlabeled", "packet", "recv");
+    ksu_allow(db, "kernel", "unlabeled", "packet", "send");
+    ksu_allow(db, "kernel", "unlabeled", "packet", "recv");
+    ksu_allow(db, "domain", "netif", "netif", "ingress");
+    ksu_allow(db, "domain", "netif", "netif", "egress");
+    ksu_allow(db, "kernel", "netif", "netif", "ingress");
+    ksu_allow(db, "kernel", "netif", "netif", "egress");
+    ksu_allow(db, "domain", "node", "node", "sendto");
+    ksu_allow(db, "domain", "node", "node", "recvfrom");
+    ksu_allow(db, "kernel", "node", "node", "sendto");
+    ksu_allow(db, "kernel", "node", "node", "recvfrom");
+
+    /*
+     * Ingress side.  selinux_inet_sys_rcv_skb() checks (peer_sid, if_sid) and
+     * selinux_sock_rcv_skb_compat() checks (peer_sid, node_sid, skb->secmark):
+     * the *source* of those decisions is the packet peer label, which on this
+     * device is u:object_r:unlabeled:s0.  Without the allows below the replies
+     * that come back for our DNS/TCP packets are dropped, so the device keeps
+     * a valid lease and gateway ARP entry but cannot reach anything
+     * (observed: { ingress } comm="dp_rx_thread_0" netif=wlan0
+     *  scontext=u:object_r:unlabeled:s0 tcontext=u:object_r:netif:s0).
+     */
+    ksu_allow(db, "unlabeled", "netif", "netif", "ingress");
+    ksu_allow(db, "unlabeled", "netif", "netif", "egress");
+    ksu_allow(db, "unlabeled", "node", "node", "recvfrom");
+    ksu_allow(db, "unlabeled", "node", "node", "sendto");
+    ksu_allow(db, "unlabeled", "unlabeled", "packet", "recv");
+    ksu_allow(db, "unlabeled", "unlabeled", "packet", "send");
+
+    /*
+     * Peer label check on inbound skbs.  When the peer-label path is active,
+     * selinux_socket_sock_rcv_skb() does
+     *   avc_has_perm(sk_sid, peer_sid, SECCLASS_PEER, PEER__RECV, &ad)
+     * and returns the error to the netfilter hook, which drops the packet.
+     * The stock CIL contains no "(peer ...)" allow at all, and the peer sid of
+     * an unlabeled inbound packet is u:object_r:unlabeled:s0, so every reply
+     * (DNS, TCP handshake, UDP) is dropped once the path is active:
+     *   { recv } comm="dp_rx_thread_0" sctx=u:r:netd:s0
+     *            tctx=u:object_r:unlabeled:s0 tclass=peer
+     */
+    ksu_allow(db, "domain", "unlabeled", "peer", "recv");
+    ksu_allow(db, "kernel", "unlabeled", "peer", "recv");
+    ksu_allow(db, "unlabeled", "unlabeled", "peer", "recv");
+
+    pr_info("KSU54 policycap: netpeer=%d openperm=%d extsock=%d alwaysnet=%d cgroupsec=%d nnp=%d enforcing=%d\n",
+            selinux_state.policycap[POLICYDB_CAPABILITY_NETPEER],
+            selinux_state.policycap[POLICYDB_CAPABILITY_OPENPERM],
+            selinux_state.policycap[POLICYDB_CAPABILITY_EXTSOCKCLASS],
+            selinux_state.policycap[POLICYDB_CAPABILITY_ALWAYSNETWORK],
+            selinux_state.policycap[POLICYDB_CAPABILITY_CGROUPSECLABEL],
+            selinux_state.policycap[POLICYDB_CAPABILITY_NNP_NOSUID_TRANSITION],
+            enforcing_enabled(&selinux_state));
+
     seqno = ++selinux_state.ss->latest_granting;
     write_unlock(&selinux_state.ss->policy_rwlock);
 
