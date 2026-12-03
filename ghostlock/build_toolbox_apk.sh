@@ -1,10 +1,16 @@
 #!/bin/bash
 set -e
 export MSYS_NO_PATHCONV=1
-cd "$(cd "$(dirname "$0")/.." && pwd)/ne5s-app" || exit 1
-BTW="${BTW:-${ANDROID_HOME}/build-tools/36.0.0}"
-AJW="${AJW:-${ANDROID_HOME}/platforms/android-36/android.jar}"
-SHIZUKU="$(cd "$(dirname "$0")/.." && pwd)/shizuku/libs"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # 先固化绝对路径：下面 cd 之后就再也解析不了相对 $0
+cd "$ROOT/ne5s-app" || exit 1
+# ANDROID_HOME 常是 Windows 形式（D:\\...），javac/aapt2 会把反斜杠当转义 → 统一转成 MSYS 正斜杠路径
+# 注意：这台 MSYS 没有 cygpath，手工把反斜杠转正斜杠（D:\x → D:/x，Windows javac 认这种形式）
+AH="${ANDROID_HOME:-D:/DevEnv/SDKs/Android}"
+AH="${AH//\\//}"
+BTW="${BTW:-$AH/build-tools/36.0.0}"
+AJW="${AJW:-$AH/platforms/android-36/android.jar}"
+# cwd 已切到 ne5s-app；Windows 版 javac/d8 不认 /d/... 形式，改用相对路径
+SHIZUKU="../shizuku/libs"
 JH="${JAVA_HOME:-/d/DevEnv/Toolchains/Java/jdk-21}"
 export PATH="$JH/bin:$PATH"
 rm -rf build && mkdir -p build/classes build/dex
