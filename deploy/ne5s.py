@@ -682,6 +682,13 @@ def cmd_stage_b(args):
             size = int(s)
             say("已落盘：%s/inject_result.txt（%d B，等待 %ds）" % (DEV_TMP, size, waited))
             break
+        # 快速失败：injector 已收尾（写了 === injector done 或打印过 ABORT:）但没写回执，
+        # 说明它中途退出了（例如 zn-daemon 3 轮重试全失败），不必再白等满 wait_max。
+        if waited >= 20:
+            fin = sh("grep -cE '^(=== injector done|ABORT:)' %s/injector.out 2>/dev/null" % DEV_TMP).strip()
+            if fin not in ("", "0"):
+                say("injector 已收尾却无 inject_result.txt ⇒ 快速失败")
+                break
         time.sleep(5)
         waited += 5
         if waited % 30 == 0:

@@ -63,19 +63,48 @@ if [ "$SU_OK" = "1" ]; then
     *:ksu:*) echo "zn_already_ksu=1" ;;
     *)
       echo "restarting zn-daemon into ksu domain"
-      # ★ Zygisk Next 的 bootloop 自保护：注入失败会写 /data/adb/zygisksu/.abort_msg（"Last injection failed!"）
-      #   并创建 /data/adb/modules/zygisksu/disable；此后 zygiskd 拒绝启动，表现为 post-fs-data.sh 只吐
-      #   `cp: bad znctx / modules_info`、zn-daemon 根本不起（实测 2026-12-03 21:00 boot#9）。必须清掉再重启。
+      # ★ Zygisk Next bootloop 自保护（实测 2026-12-03 23:36 PC 全流程踩中）：刚 kill -9 完立刻起的
+      #   第一个实例会判定「上次注入失败」，自己重建 /data/adb/modules/zygisksu/disable 与
+      #   /data/adb/zygisksu/.abort_msg 后静默退出；再起一次就能成功（recover.sh 对照实验结论）。
+      #   所以必须重试 3 轮，不能只起一次。不再删 modules_info：recover 实验证明删它非必要且会扰动状态机。
       ZNDIS=$(su -c 'ls /data/adb/modules/zygisksu/disable 2>/dev/null | wc -l' | tr -d '\r\n')
       echo "zn_selfdisable=${ZNDIS:-0}"
-      su -c 'for p in $(pidof zn-daemon); do kill -9 $p; done; rm -f /data/adb/zygisksu/modules_info /data/adb/modules/zygisksu/disable /data/adb/zygisksu/.abort_msg; cd /data/adb/modules/zygisksu && setsid sh ./post-fs-data.sh >/data/local/tmp/zn_a.log 2>&1 < /dev/null'
-      sleep 4
-      ZN=$(pidof zn-daemon)
+      ZN=
+      ZNTRY=0
+      while [ $ZNTRY -lt 3 ]; do
+        ZNTRY=$((ZNTRY+1))
+        echo "zn_start_try=$ZNTRY"
+        su -c 'for p in $(pidof zn-daemon); do kill -9 $p; done; /data/adb/modules/zygisksu/bin/zygiskd exit >/dev/null 2>&1; rm -f /data/adb/modules/zygisksu/disable /data/adb/zygisksu/.abort_msg'
+        # 等旧实例彻底消失，否则新实例会撞上旧 socket 直接 abort
+        j=0
+        while [ $j -lt 10 ]; do
+          j=$((j+1))
+          [ -z "$(pidof zn-daemon)" ] && break
+          sleep 1
+        done
+        su -c 'cd /data/adb/modules/zygisksu && setsid sh ./post-fs-data.sh >/data/local/tmp/zn_a.log 2>&1 < /dev/null'
+        k=0
+        while [ $k -lt 8 ]; do
+          k=$((k+1))
+          ZN=$(pidof zn-daemon)
+          [ -n "$ZN" ] && break
+          sleep 1
+        done
+        [ -n "$ZN" ] && break
+        echo "zn_start_failed=$ZNTRY"
+        sleep 2
+      done
       if [ -n "$ZN" ]; then
         ZNCTX2=$(su -c "cat /proc/$ZN/attr/current 2>/dev/null" | tr -d '\r')
-        echo "zn_after=[$ZN] domain=$ZNCTX2"
+        echo "zn_after=[$ZN] domain=$ZNCTX2 try=$ZNTRY"
       else
-        echo "ABORT: zn-daemon 重启后没起来（看 /data/local/tmp/zn_a.log）"
+        echo "ABORT: zn-daemon 重启 3 次仍未起来"
+        echo "--- zn_a.log ---"
+        su -c 'tail -6 /data/local/tmp/zn_a.log 2>/dev/null'
+        echo "--- abort_msg ---"
+        su -c 'cat /data/adb/zygisksu/.abort_msg 2>/dev/null'
+        echo "--- disable count ---"
+        su -c 'ls /data/adb/modules/zygisksu/disable 2>/dev/null | wc -l'
         exit 3
       fi
       # Zygisk Next 1.5.3 用抽象 socket @zn_zygote_<rand>，没有 /dev/socket/zygiskd
